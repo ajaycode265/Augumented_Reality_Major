@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RentAR - Property AR View</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow: hidden;
+            background: #000;
+        }
+        
+        #camera-feed {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+        }
+        
+        .ar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+            pointer-events: none;
+        }
+        
+        .top-bar {
+            background: linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%);
+            padding: 1rem;
+            color: white;
+            pointer-events: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .back-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.95rem;
+            backdrop-filter: blur(10px);
+        }
+        
+        .property-info-top {
+            text-align: right;
+        }
+        
+        .property-name {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        
+        .property-location {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+        
+        .ar-marker-container {
+            position: absolute;
+            pointer-events: auto;
+            transition: all 0.1s ease-out;
+        }
+        
+        .ar-marker {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .marker-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+            border: 4px solid white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            animation: pulse-marker 2s infinite;
+        }
+        
+        @keyframes pulse-marker {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .marker-arrow {
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 25px solid #f97316;
+            margin-top: -4px;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));
+        }
+        
+        .distance-display {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 20px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            white-space: nowrap;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+            animation: fade-in 0.3s;
+        }
+        
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+        
+        .direction-indicator {
+            position: absolute;
+            bottom: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(249, 115, 22, 0.95);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .sensor-panel {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 1rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-family: monospace;
+            pointer-events: auto;
+            backdrop-filter: blur(10px);
+        }
+        
+        .sensor-row {
+            margin: 0.5rem 0;
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        
+        .sensor-label {
+            opacity: 0.7;
+        }
+        
+        .sensor-value {
+            font-weight: 700;
+            color: #4ade80;
+        }
+        
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1e40af 0%, #334155 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            color: white;
+        }
+        
+        .loading-screen.hidden {
+            display: none;
+        }
+        
+        .loading-content {
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .loading-content h1 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+        
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 1rem auto;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .error-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+        
+        .error-screen.hidden {
+            display: none;
+        }
+        
+        .error-content h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .error-content p {
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+        
+        .btn {
+            background: white;
+            color: #ef4444;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 0.5rem;
+        }
+        
+        .compass-indicator {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            width: 80px;
+            height: 80px;
+            background: rgba(0,0,0,0.8);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+            pointer-events: none;
+            backdrop-filter: blur(10px);
+        }
+        
+        .compass-needle {
+            position: absolute;
+            width: 4px;
+            height: 30px;
+            background: #f97316;
+            top: 10px;
+            left: 50%;
+            transform-origin: center 30px;
+            transition: transform 0.1s;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading-screen" class="loading-screen">
+        <div class="loading-content">
+            <h1>🏠 Initializing AR</h1>
+            <p id="loading-text">Starting camera...</p>
+            <div class="loading-spinner"></div>
+        </div>
+    </div>
+    
+    <div id="error-screen" class="error-screen hidden">
+        <div class="error-content">
+            <h2>⚠️ Error</h2>
+            <p id="error-message"></p>
+            <button class="btn" onclick="location.reload()">Try Again</button>
+            <button class="btn" onclick="history.back()">Go Back</button>
+        </div>
+    </div>
+    
+    <video id="camera-feed" autoplay playsinline></video>
+    
+    <div class="ar-overlay">
+        <div class="top-bar">
+            <button class="back-btn" onclick="history.back()">
+                <span>←</span> Back
+            </button>
+            <div class="property-info-top">
+                <div class="property-name" id="property-name">Loading...</div>
+                <div class="property-location" id="property-location"></div>
+            </div>
+        </div>
+        
+        <div id="marker-container"></div>
+        
+        <div class="compass-indicator">
+            <div class="compass-needle" id="compass-needle"></div>
+            <span>N</span>
+        </div>
+        
+        <div class="sensor-panel">
+            <div class="sensor-row">
+                <span class="sensor-label">Distance:</span>
+                <span class="sensor-value" id="distance-value">--</span>
+            </div>
+            <div class="sensor-row">
+                <span class="sensor-label">Bearing:</span>
+                <span class="sensor-value" id="bearing-value">--°</span>
+            </div>
+            <div class="sensor-row">
+                <span class="sensor-label">Heading:</span>
+                <span class="sensor-value" id="heading-value">--°</span>
+            </div>
+            <div class="sensor-row">
+                <span class="sensor-label">GPS Accuracy:</span>
+                <span class="sensor-value" id="gps-accuracy">--m</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class PropertyARView {
+            constructor() {
+                this.property = null;
+                this.userLat = null;
+                this.userLon = null;
+                this.heading = 0;
+                this.gpsAccuracy = null;
+                this.watchId = null;
+                this.updateInterval = null;
+            }
+            
+            async init() {
+                try {
+                    // Load property from session storage
+                    this.loadProperty();
+                    
+                    // Request permissions and initialize
+                    await this.initCamera();
+                    await this.initGPS();
+                    this.initOrientation();
+                    
+                    // Start real-time updates
+                    this.startLiveTracking();
+                    
+                    this.hideLoading();
+                } catch (error) {
+                    this.showError(error.message);
+                }
+            }
+            
+            loadProperty() {
+                const arProperty = sessionStorage.getItem('arProperty');
+                if (!arProperty) {
+                    throw new Error('No property selected. Please select a property from the main page.');
+                }
+                
+                this.property = JSON.parse(arProperty);
+                
+                // Update UI
+                document.getElementById('property-name').textContent = this.property.name;
+                document.getElementById('property-location').textContent = this.property.location;
+                
+                console.log('Property loaded:', this.property);
+            }
+            
+            async initCamera() {
+                this.updateLoadingText('Starting camera...');
+                
+                const constraints = {
+                    video: {
+                        facingMode: 'environment',
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 }
+                    }
+                };
+                
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    const videoElement = document.getElementById('camera-feed');
+                    videoElement.srcObject = stream;
+                    await videoElement.play();
+                    console.log('✅ Camera initialized');
+                } catch (error) {
+                    throw new Error('Camera access denied. Please allow camera permissions.');
+                }
+            }
+            
+            async initGPS() {
+                this.updateLoadingText('Acquiring GPS location...');
+                
+                if (!navigator.geolocation) {
+                    throw new Error('GPS not supported on this device.');
+                }
+                
+                return new Promise((resolve, reject) => {
+                    const timeout = setTimeout(() => {
+                        reject(new Error('GPS timeout. Please enable location services and go outdoors.'));
+                    }, 15000);
+                    
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            clearTimeout(timeout);
+                            this.updateGPS(position);
+                            
+                            // Watch position for continuous updates
+                            this.watchId = navigator.geolocation.watchPosition(
+                                (pos) => this.updateGPS(pos),
+                                (err) => console.warn('GPS watch error:', err),
+                                { enableHighAccuracy: true, maximumAge: 1000, timeout: 5000 }
+                            );
+                            
+                            console.log('✅ GPS initialized');
+                            resolve();
+                        },
+                        (error) => {
+                            clearTimeout(timeout);
+                            reject(new Error('GPS error: Please enable location services.'));
+                        },
+                        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+                    );
+                });
+            }
+            
+            updateGPS(position) {
+                this.userLat = position.coords.latitude;
+                this.userLon = position.coords.longitude;
+                this.gpsAccuracy = position.coords.accuracy;
+                
+                document.getElementById('gps-accuracy').textContent = 
+                    Math.round(this.gpsAccuracy) + 'm';
+                
+                // Update marker immediately
+                this.updateMarker();
+            }
+            
+            initOrientation() {
+                this.updateLoadingText('Calibrating compass...');
+                
+                // Request permission for iOS 13+
+                if (typeof DeviceOrientationEvent !== 'undefined' && 
+                    typeof DeviceOrientationEvent.requestPermission === 'function') {
+                    DeviceOrientationEvent.requestPermission()
+                        .then(permission => {
+                            if (permission === 'granted') {
+                                this.startOrientationListener();
+                            }
+                        })
+                        .catch(console.error);
+                } else {
+                    this.startOrientationListener();
+                }
+                
+                console.log('✅ Orientation initialized');
+            }
+            
+            startOrientationListener() {
+                window.addEventListener('deviceorientation', (event) => {
+                    if (event.alpha !== null) {
+                        // Get compass heading
+                        this.heading = event.webkitCompassHeading || event.alpha;
+                        
+                        // Update compass needle
+                        const needle = document.getElementById('compass-needle');
+                        if (needle) {
+                            needle.style.transform = `rotate(${this.heading}deg)`;
+                        }
+                        
+                        document.getElementById('heading-value').textContent = 
+                            Math.round(this.heading) + '°';
+                        
+                        // Update marker
+                        this.updateMarker();
+                    }
+                });
+            }
+            
+            calculateDistance(lat1, lon1, lat2, lon2) {
+                const R = 6371000; // Earth radius in meters
+                const φ1 = lat1 * Math.PI / 180;
+                const φ2 = lat2 * Math.PI / 180;
+                const Δφ = (lat2 - lat1) * Math.PI / 180;
+                const Δλ = (lon2 - lon1) * Math.PI / 180;
+                
+                const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+                         Math.cos(φ1) * Math.cos(φ2) *
+                         Math.sin(Δλ/2) * Math.sin(Δλ/2);
+                const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+                
+                return R * c;
+            }
+            
+            calculateBearing(lat1, lon1, lat2, lon2) {
+                const φ1 = lat1 * Math.PI / 180;
+                const φ2 = lat2 * Math.PI / 180;
+                const Δλ = (lon2 - lon1) * Math.PI / 180;
+                
+                const y = Math.sin(Δλ) * Math.cos(φ2);
+                const x = Math.cos(φ1) * Math.sin(φ2) -
+                         Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+                
+                let bearing = Math.atan2(y, x) * 180 / Math.PI;
+                bearing = (bearing + 360) % 360;
+                
+                return bearing;
+            }
+            
+            updateMarker() {
+                if (!this.userLat || !this.userLon || !this.property) return;
+                
+                // Calculate distance
+                const distance = this.calculateDistance(
+                    this.userLat, this.userLon,
+                    this.property.lat, this.property.lon
+                );
+                
+                // Calculate bearing to property
+                const bearing = this.calculateBearing(
+                    this.userLat, this.userLon,
+                    this.property.lat, this.property.lon
+                );
+                
+                // Calculate relative angle
+                let relativeAngle = bearing - this.heading;
+                while (relativeAngle > 180) relativeAngle -= 360;
+                while (relativeAngle < -180) relativeAngle += 360;
+                
+                // Update sensor display
+                const distanceText = distance < 1000 
+                    ? Math.round(distance) + 'm'
+                    : (distance / 1000).toFixed(2) + 'km';
+                
+                document.getElementById('distance-value').textContent = distanceText;
+                document.getElementById('bearing-value').textContent = Math.round(bearing) + '°';
+                
+                // Position marker on screen
+                const screenWidth = window.innerWidth;
+                const screenHeight = window.innerHeight;
+                const fov = 75; // Field of view
+                
+                // Calculate X position based on relative angle
+                const x = (relativeAngle / fov) * screenWidth + screenWidth / 2;
+                const y = screenHeight / 2;
+                
+                // Create or update marker
+                let container = document.getElementById('marker-container');
+                let marker = container.querySelector('.ar-marker-container');
+                
+                if (!marker) {
+                    marker = document.createElement('div');
+                    marker.className = 'ar-marker-container';
+                    marker.innerHTML = `
+                        <div class="ar-marker">
+                            <div class="distance-display">${distanceText}</div>
+                            <div class="marker-icon">🏠</div>
+                            <div class="marker-arrow"></div>
+                            <div class="direction-indicator">
+                                <span>→</span>
+                                <span>${this.property.name}</span>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(marker);
+                } else {
+                    // Update distance
+                    marker.querySelector('.distance-display').textContent = distanceText;
+                }
+                
+                // Position marker
+                marker.style.left = x + 'px';
+                marker.style.top = y + 'px';
+                marker.style.transform = 'translate(-50%, -50%)';
+                
+                // Show/hide based on FOV
+                if (Math.abs(relativeAngle) > fov / 2) {
+                    marker.style.opacity = '0.3';
+                } else {
+                    marker.style.opacity = '1';
+                }
+            }
+            
+            startLiveTracking() {
+                // Update marker every 100ms for smooth tracking
+                this.updateInterval = setInterval(() => {
+                    this.updateMarker();
+                }, 100);
+            }
+            
+            updateLoadingText(text) {
+                document.getElementById('loading-text').textContent = text;
+            }
+            
+            hideLoading() {
+                setTimeout(() => {
+                    document.getElementById('loading-screen').classList.add('hidden');
+                }, 500);
+            }
+            
+            showError(message) {
+                document.getElementById('error-message').textContent = message;
+                document.getElementById('error-screen').classList.remove('hidden');
+                document.getElementById('loading-screen').classList.add('hidden');
+            }
+        }
+        
+        // Initialize AR when page loads
+        const arView = new PropertyARView();
+        
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => arView.init());
+        } else {
+            arView.init();
+        }
+    </script>
+</body>
+</html>

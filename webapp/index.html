@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RentAR - Find Your Perfect Home with AR</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/map-section.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="css/mobile-fix.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Featured Properties Section */
+        .featured-properties {
+            padding: 6rem 0;
+            background: var(--light);
+        }
+        
+        .featured-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+        
+        .featured-card {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: all var(--transition-base);
+            cursor: pointer;
+        }
+        
+        .featured-card:hover {
+            transform: translateY(-10px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .featured-image {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+        }
+        
+        .featured-content {
+            padding: 1.5rem;
+        }
+        
+        .featured-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 1rem;
+        }
+        
+        .featured-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 0.5rem;
+        }
+        
+        .listing-badge {
+            background: var(--gradient-accent);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .featured-location {
+            color: var(--gray);
+            font-size: 0.95rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .featured-price {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 1rem;
+        }
+        
+        .featured-details {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--light);
+        }
+        
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+        
+        .featured-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+        
+        .btn-view-details {
+            flex: 1;
+            padding: 0.875rem;
+            background: var(--gradient);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition-base);
+        }
+        
+        .btn-view-details:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+        
+        .btn-ar-view {
+            padding: 0.875rem 1.25rem;
+            background: var(--gradient-accent);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition-base);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .btn-ar-view:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: var(--shadow);
+        }
+        
+        /* Enhanced Map Section */
+        .properties-map {
+            padding: 6rem 0;
+            background: white;
+        }
+        
+        .map-wrapper {
+            background: white;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            margin-top: 2rem;
+        }
+        
+        .map-controls {
+            padding: 1.5rem;
+            background: var(--light);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .map-filter {
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--gray-lighter);
+            border-radius: 12px;
+            font-size: 0.95rem;
+            background: white;
+            cursor: pointer;
+            transition: all var(--transition-base);
+        }
+        
+        .map-filter:hover {
+            border-color: var(--primary);
+        }
+        
+        #main-map {
+            width: 100%;
+            height: 600px;
+        }
+        
+        /* Enhanced Search Bar */
+        .search-section {
+            padding: 2rem 0;
+            background: white;
+        }
+        
+        .search-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 24px;
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .search-row {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+        
+        .search-input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 1.25rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gray);
+            font-size: 1.25rem;
+        }
+        
+        .search-main-input {
+            width: 100%;
+            padding: 1.25rem 1.25rem 1.25rem 3.5rem;
+            border: 2px solid var(--gray-lighter);
+            border-radius: 16px;
+            font-size: 1rem;
+            transition: all var(--transition-base);
+        }
+        
+        .search-main-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(30, 64, 175, 0.1);
+        }
+        
+        .btn-search {
+            padding: 1.25rem 2.5rem;
+            background: var(--gradient);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition-base);
+            white-space: nowrap;
+        }
+        
+        .btn-search:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+        
+        .search-filters {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .filter-chip {
+            padding: 0.5rem 1rem;
+            background: var(--light);
+            border: 2px solid transparent;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all var(--transition-base);
+            font-size: 0.9rem;
+        }
+        
+        .filter-chip:hover,
+        .filter-chip.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--gray);
+        }
+        
+        .no-results i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+        
+        @media (max-width: 768px) {
+            /* Fix navbar and hero overlap */
+            .hero {
+                padding-top: 100px !important;
+                min-height: 100vh;
+            }
+            
+            .hero-content {
+                padding-top: 2rem;
+            }
+            
+            .hero-title {
+                font-size: 1.75rem !important;
+                margin-top: 1rem;
+            }
+            
+            .hero-subtitle {
+                font-size: 1rem !important;
+            }
+            
+            /* Mobile menu styles */
+            .nav-menu {
+                position: fixed;
+                top: 70px;
+                left: -100%;
+                width: 100%;
+                height: calc(100vh - 70px);
+                background: white;
+                flex-direction: column;
+                padding: 2rem;
+                transition: left 0.3s ease;
+                z-index: 999;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            }
+            
+            .nav-menu.active {
+                left: 0;
+            }
+            
+            .nav-menu .nav-link {
+                padding: 1rem 0;
+                border-bottom: 1px solid var(--light);
+                width: 100%;
+                text-align: left;
+            }
+            
+            .nav-menu .btn-ar,
+            .nav-menu .btn-login {
+                width: 100%;
+                margin: 0.5rem 0;
+                justify-content: center;
+            }
+            
+            .mobile-menu-toggle {
+                display: flex !important;
+            }
+            
+            .featured-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .search-row {
+                flex-direction: column;
+            }
+            
+            .btn-search {
+                width: 100%;
+            }
+            
+            #main-map {
+                height: 400px;
+            }
+            
+            .map-controls {
+                flex-direction: column;
+            }
+            
+            .map-filter {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <i class="fas fa-home-lg-alt"></i>
+                <span>RentAR</span>
+            </div>
+            <div class="nav-menu">
+                <a href="#home" class="nav-link">Home</a>
+                <a href="#search" class="nav-link">Search</a>
+                <a href="#featured" class="nav-link">Featured</a>
+                <a href="#map" class="nav-link">Map View</a>
+                <a href="about.html" class="nav-link">About</a>
+                <a href="contact.html" class="nav-link">Contact</a>
+                <button class="btn-ar" onclick="window.location.href='ar-view.html'">
+                    <i class="fas fa-cube"></i> Launch AR View
+                </button>
+                <button class="btn-login" onclick="window.location.href='login.html'">
+                    <i class="fas fa-user"></i> Login
+                </button>
+            </div>
+            <button class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Toggle menu">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <div class="hero-overlay"></div>
+        <div class="container hero-content">
+            <h1 class="hero-title">Find Your Dream Home with <span class="gradient-text">Augmented Reality</span></h1>
+            <p class="hero-subtitle">Experience properties like never before. See them in your surroundings with AR technology.</p>
+            <div class="hero-buttons">
+                <button class="btn-primary" onclick="document.getElementById('search').scrollIntoView({behavior: 'smooth'})">
+                    <i class="fas fa-search"></i> Search Properties
+                </button>
+                <button class="btn-secondary" onclick="window.location.href='ar-view.html'">
+                    <i class="fas fa-cube"></i> Try AR View
+                </button>
+            </div>
+            <div class="hero-stats">
+                <div class="stat-card">
+                    <h3 id="total-properties">12</h3>
+                    <p>Properties</p>
+                </div>
+                <div class="stat-card">
+                    <h3>8</h3>
+                    <p>Cities</p>
+                </div>
+                <div class="stat-card">
+                    <h3>100%</h3>
+                    <p>AR Enabled</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Search Section -->
+    <section class="search-section" id="search">
+        <div class="container">
+            <h2 class="section-title">Search Properties in Uttarakhand</h2>
+            <div class="search-container">
+                <div class="search-row">
+                    <div class="search-input-wrapper">
+                        <i class="fas fa-search search-icon"></i>
+                        <input 
+                            type="text" 
+                            id="main-search-input" 
+                            class="search-main-input" 
+                            placeholder="Search by location, property name, or type..."
+                        >
+                    </div>
+                    <button class="btn-search" onclick="performSearch()">
+                        <i class="fas fa-search"></i> Search
+                    </button>
+                </div>
+                <div class="search-filters">
+                    <div class="filter-chip" data-filter="all" onclick="filterByType('all')">All Properties</div>
+                    <div class="filter-chip" data-filter="rent" onclick="filterByType('rent')">For Rent</div>
+                    <div class="filter-chip" data-filter="lease" onclick="filterByType('lease')">For Lease</div>
+                    <div class="filter-chip" data-filter="villa" onclick="filterByType('villa')">Villas</div>
+                    <div class="filter-chip" data-filter="apartment" onclick="filterByType('apartment')">Apartments</div>
+                    <div class="filter-chip" data-filter="cottage" onclick="filterByType('cottage')">Cottages</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Featured Properties Section -->
+    <section class="featured-properties" id="featured">
+        <div class="container">
+            <h2 class="section-title">Featured Properties in Uttarakhand</h2>
+            <p style="text-align: center; color: var(--gray); margin-bottom: 2rem;">
+                Explore premium rental and lease properties across beautiful Uttarakhand
+            </p>
+            <div class="featured-grid" id="featured-grid">
+                <!-- Properties will be loaded here dynamically -->
+            </div>
+            <div class="no-results hidden" id="no-results">
+                <i class="fas fa-search"></i>
+                <h3>No properties found</h3>
+                <p>Try adjusting your search or filters</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Map Section -->
+    <section class="properties-map" id="map">
+        <div class="container">
+            <h2 class="section-title">Explore Properties on Map</h2>
+            <p style="text-align: center; color: var(--gray); margin-bottom: 2rem;">
+                View all available properties across Uttarakhand
+            </p>
+            <div class="map-wrapper">
+                <div class="map-controls">
+                    <select class="map-filter" id="city-filter" onchange="filterMapByCity()">
+                        <option value="all">All Cities</option>
+                        <option value="Mussoorie">Mussoorie</option>
+                        <option value="Dehradun">Dehradun</option>
+                        <option value="Rishikesh">Rishikesh</option>
+                        <option value="Nainital">Nainital</option>
+                        <option value="Haridwar">Haridwar</option>
+                    </select>
+                    <select class="map-filter" id="type-filter" onchange="filterMapByType()">
+                        <option value="all">All Types</option>
+                        <option value="Villa">Villa</option>
+                        <option value="Apartment">Apartment</option>
+                        <option value="Cottage">Cottage</option>
+                        <option value="House">House</option>
+                    </select>
+                    <div style="margin-left: auto; color: var(--gray);">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span id="visible-markers">12</span> properties shown
+                    </div>
+                </div>
+                <div id="main-map"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Why Choose RentAR Section -->
+    <section class="features" id="features">
+        <div class="container">
+            <h2 class="section-title">Why Choose RentAR?</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-cube"></i>
+                    </div>
+                    <h3>AR Property View</h3>
+                    <p>See properties in augmented reality with live distance tracking and real-time navigation.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-map-marked-alt"></i>
+                    </div>
+                    <h3>Location-Based Search</h3>
+                    <p>Find properties near you with GPS integration and interactive map exploration.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h3>Verified Listings</h3>
+                    <p>All properties are verified with accurate coordinates and real-time availability.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-mobile-alt"></i>
+                    </div>
+                    <h3>Mobile First</h3>
+                    <p>Optimized for Android smartphones with seamless camera and GPS integration.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section">
+        <div class="container">
+            <div class="cta-content">
+                <h2>Ready to Find Your Perfect Home?</h2>
+                <p>Join thousands of happy tenants who found their dream homes with RentAR</p>
+                <button class="btn-cta" onclick="window.location.href='login.html'">
+                    Get Started Now <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <h3>RentAR</h3>
+                    <p>Find your perfect home with the power of Augmented Reality.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-facebook"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-linkedin"></i></a>
+                    </div>
+                </div>
+                <div class="footer-col">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        <li><a href="#home">Home</a></li>
+                        <li><a href="#featured">Properties</a></li>
+                        <li><a href="about.html">About</a></li>
+                        <li><a href="contact.html">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">How AR Works</a></li>
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">Terms of Service</a></li>
+                        <li><a href="#">FAQ</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Contact</h4>
+                    <ul>
+                        <li><i class="fas fa-envelope"></i> info@rentar.com</li>
+                        <li><i class="fas fa-phone"></i> +91 98765 43210</li>
+                        <li><i class="fas fa-map-marker-alt"></i> Dehradun, Uttarakhand</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 RentAR. All rights reserved. | B.Tech CSE Major Project</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Google Maps API -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCw6LcjuyAfQY4FTTGqctcbjfdJtDZ-ydE&callback=initMap" async defer></script>
+    <script src="js/properties-data.js"></script>
+    <script src="js/smooth-nav.js"></script>
+    <script src="js/integrated-app.js"></script>
+</body>
+</html>

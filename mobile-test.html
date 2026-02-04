@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RentAR - Mobile Test</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+        h1 { margin-bottom: 2rem; font-size: 3rem; }
+        .status { background: rgba(255,255,255,0.2); padding: 1.5rem; border-radius: 12px; margin: 1rem 0; width: 100%; max-width: 500px; }
+        .status h3 { margin-bottom: 0.5rem; }
+        .success { color: #4ade80; }
+        .error { color: #f87171; }
+        button {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            margin: 0.5rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>RentAR Mobile Test</h1>
+    
+    <div class="status">
+        <h3>Device Info</h3>
+        <p id="device-info">Loading...</p>
+    </div>
+    
+    <div class="status">
+        <h3>Camera Status</h3>
+        <p id="camera-status">Not tested</p>
+    </div>
+    
+    <div class="status">
+        <h3>GPS Status</h3>
+        <p id="gps-status">Not tested</p>
+    </div>
+    
+    <div class="status">
+        <h3>Orientation Status</h3>
+        <p id="orientation-status">Not tested</p>
+    </div>
+    
+    <button onclick="testCamera()">Test Camera</button>
+    <button onclick="testGPS()">Test GPS</button>
+    <button onclick="testOrientation()">Test Orientation</button>
+    <button onclick="window.location.href='index.html'">Back to Main App</button>
+    
+    <script>
+        // Display device info
+        document.getElementById('device-info').innerHTML = 
+            'User Agent: ' + navigator.userAgent + '<br>' +
+            'Touch Support: ' + ('ontouchstart' in window) + '<br>' +
+            'Max Touch Points: ' + navigator.maxTouchPoints;
+        
+        // Test camera
+        async function testCamera() {
+            const status = document.getElementById('camera-status');
+            status.innerHTML = 'Testing...';
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                status.innerHTML = '<span class="success">✓ Camera works!</span>';
+                stream.getTracks().forEach(track => track.stop());
+            } catch (error) {
+                status.innerHTML = '<span class="error">✗ Camera failed: ' + error.message + '</span>';
+            }
+        }
+        
+        // Test GPS
+        function testGPS() {
+            const status = document.getElementById('gps-status');
+            status.innerHTML = 'Testing...';
+            
+            if (!navigator.geolocation) {
+                status.innerHTML = '<span class="error">✗ Geolocation not supported</span>';
+                return;
+            }
+            
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    status.innerHTML = '<span class="success">✓ GPS works!</span><br>' +
+                        'Lat: ' + position.coords.latitude.toFixed(4) + '<br>' +
+                        'Lon: ' + position.coords.longitude.toFixed(4) + '<br>' +
+                        'Accuracy: ' + position.coords.accuracy.toFixed(0) + 'm';
+                },
+                (error) => {
+                    status.innerHTML = '<span class="error">✗ GPS failed: ' + error.message + '</span>';
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+        
+        // Test orientation
+        function testOrientation() {
+            const status = document.getElementById('orientation-status');
+            
+            if (typeof DeviceOrientationEvent !== 'undefined' && 
+                typeof DeviceOrientationEvent.requestPermission === 'function') {
+                // iOS 13+ requires permission
+                DeviceOrientationEvent.requestPermission()
+                    .then(permission => {
+                        if (permission === 'granted') {
+                            startOrientationTest();
+                        } else {
+                            status.innerHTML = '<span class="error">✗ Permission denied</span>';
+                        }
+                    })
+                    .catch(error => {
+                        status.innerHTML = '<span class="error">✗ Error: ' + error.message + '</span>';
+                    });
+            } else {
+                startOrientationTest();
+            }
+            
+            function startOrientationTest() {
+                status.innerHTML = 'Listening... (rotate device)';
+                window.addEventListener('deviceorientation', function handler(e) {
+                    if (e.alpha !== null) {
+                        status.innerHTML = '<span class="success">✓ Orientation works!</span><br>' +
+                            'Alpha: ' + Math.round(e.alpha) + '°<br>' +
+                            'Beta: ' + Math.round(e.beta) + '°<br>' +
+                            'Gamma: ' + Math.round(e.gamma) + '°';
+                        window.removeEventListener('deviceorientation', handler);
+                    }
+                }, { once: true });
+            }
+        }
+    </script>
+</body>
+</html>

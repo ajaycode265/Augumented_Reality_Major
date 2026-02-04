@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About Us - RentAR</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/about.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="css/mobile-fix.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <i class="fas fa-home-lg-alt"></i>
+                <span>RentAR</span>
+            </div>
+            <div class="nav-menu">
+                <a href="index.html#home" class="nav-link">Home</a>
+                <a href="index.html#properties" class="nav-link">Properties</a>
+                <a href="about.html" class="nav-link active">About</a>
+                <a href="contact.html" class="nav-link">Contact</a>
+                <button class="btn-ar" onclick="window.location.href='ar-view.html'">
+                    <i class="fas fa-cube"></i> Launch AR View
+                </button>
+                <button class="btn-login" onclick="window.location.href='login.html'">
+                    <i class="fas fa-user"></i> Login
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="about-hero">
+        <div class="hero-overlay"></div>
+        <div class="container">
+            <div class="about-hero-content">
+                <h1 class="page-title">About RentAR</h1>
+                <p class="page-subtitle">Revolutionizing Property Discovery with Augmented Reality</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Mission Section -->
+    <section class="mission-section">
+        <div class="container">
+            <div class="mission-content">
+                <div class="mission-text">
+                    <h2 class="section-title">Our Mission</h2>
+                    <p class="mission-description">
+                        At RentAR, we're transforming the way people discover and experience rental properties. By combining cutting-edge Augmented Reality technology with real-time location services, we make property hunting intuitive, immersive, and efficient.
+                    </p>
+                    <p class="mission-description">
+                        Our platform empowers renters to visualize properties in their actual surroundings before visiting, saving time and making informed decisions. We believe technology should simplify life's important choices, and finding a home is one of them.
+                    </p>
+                </div>
+                <div class="mission-image">
+                    <div class="image-placeholder">
+                        <i class="fas fa-bullseye"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- What We Do Section -->
+    <section class="what-we-do">
+        <div class="container">
+            <h2 class="section-title text-center">What We Do</h2>
+            <p class="section-subtitle text-center">Innovative solutions for modern property seekers</p>
+            
+            <div class="services-grid">
+                <div class="service-card">
+                    <div class="service-icon">
+                        <i class="fas fa-cube"></i>
+                    </div>
+                    <h3>AR Property Viewing</h3>
+                    <p>Experience properties in augmented reality using your mobile device. See 3D property pins overlaid on your camera view, showing real-time distance and availability.</p>
+                </div>
+                
+                <div class="service-card">
+                    <div class="service-icon">
+                        <i class="fas fa-map-marked-alt"></i>
+                    </div>
+                    <h3>GPS-Powered Search</h3>
+                    <p>Discover properties near you with precision GPS tracking. Our intelligent algorithm shows you the most relevant listings based on your location and preferences.</p>
+                </div>
+                
+                <div class="service-card">
+                    <div class="service-icon">
+                        <i class="fas fa-shield-check"></i>
+                    </div>
+                    <h3>Trust & Verification</h3>
+                    <p>Every property listing includes a confidence score based on owner verification, recent updates, and authenticity checks, ensuring you deal with legitimate listings.</p>
+                </div>
+                
+                <div class="service-card">
+                    <div class="service-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h3>Real-Time Analytics</h3>
+                    <p>Get instant insights on property availability, pricing trends, and neighborhood statistics to make data-driven decisions.</p>
+                </div>
+                
+                <div class="service-card">
+                    <div class="service-icon">
+                        <i class="fas fa-mobile-alt"></i>
+                    </div>
+                    <h3>Mobile-First Design</h3>
+                    <p>Built for mobile browsers with WebAR technology. No app downloads required - access full AR features directly from your mobile browser.</p>
+                </div>
+                
+                <div class="service-card">
+                    <div class="service-icon">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <h3>Instant Connectivity</h3>
+                    <p>Connect with property owners instantly through our platform. Schedule viewings, ask questions, and get responses in real-time.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Technology Section -->
+    <section class="technology-section">
+        <div class="container">
+            <div class="tech-content">
+                <div class="tech-image">
+                    <div class="image-placeholder">
+                        <i class="fas fa-microchip"></i>
+                    </div>
+                </div>
+                <div class="tech-text">
+                    <h2 class="section-title">Powered by Advanced Technology</h2>
+                    <div class="tech-stack">
+                        <div class="tech-item">
+                            <i class="fas fa-cube"></i>
+                            <div>
+                                <h4>WebAR (Three.js)</h4>
+                                <p>Browser-based augmented reality for seamless property visualization</p>
+                            </div>
+                        </div>
+                        <div class="tech-item">
+                            <i class="fas fa-map"></i>
+                            <div>
+                                <h4>Google Maps API</h4>
+                                <p>Precise location mapping and route calculation</p>
+                            </div>
+                        </div>
+                        <div class="tech-item">
+                            <i class="fas fa-compass"></i>
+                            <div>
+                                <h4>Device Sensors</h4>
+                                <p>GPS, compass, and gyroscope integration for accurate AR placement</p>
+                            </div>
+                        </div>
+                        <div class="tech-item">
+                            <i class="fas fa-calculator"></i>
+                            <div>
+                                <h4>Geospatial Algorithms</h4>
+                                <p>Haversine distance and bearing calculations for precision</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Team Section -->
+    <section class="team-section">
+        <div class="container">
+            <h2 class="section-title text-center">Our Team</h2>
+            <p class="section-subtitle text-center">Built by passionate developers and designers</p>
+            
+            <div class="team-grid">
+                <div class="team-card">
+                    <div class="team-avatar">
+                        <i class="fas fa-user-graduate"></i>
+                    </div>
+                    <h3>Development Team</h3>
+                    <p class="team-role">B.Tech CSE Students</p>
+                    <p class="team-description">Final year computer science students passionate about AR technology and real estate innovation.</p>
+                </div>
+                
+                <div class="team-card">
+                    <div class="team-avatar">
+                        <i class="fas fa-chalkboard-teacher"></i>
+                    </div>
+                    <h3>Academic Guidance</h3>
+                    <p class="team-role">Project Mentors</p>
+                    <p class="team-description">Experienced faculty members providing technical guidance and industry insights.</p>
+                </div>
+                
+                <div class="team-card">
+                    <div class="team-avatar">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <h3>Industry Partners</h3>
+                    <p class="team-role">Real Estate Experts</p>
+                    <p class="team-description">Collaboration with real estate professionals for market insights and validation.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section">
+        <div class="container">
+            <div class="cta-content">
+                <h2>Experience the Future of Property Search</h2>
+                <p>Join thousands of users discovering properties with AR technology</p>
+                <div class="cta-buttons">
+                    <button class="btn-cta" onclick="window.location.href='ar-view.html'">
+                        <i class="fas fa-cube"></i> Try AR View
+                    </button>
+                    <button class="btn-cta-secondary" onclick="window.location.href='contact.html'">
+                        <i class="fas fa-envelope"></i> Contact Us
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <h3>RentAR</h3>
+                    <p>Find your perfect home with the power of Augmented Reality.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-facebook"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-linkedin"></i></a>
+                    </div>
+                </div>
+                <div class="footer-col">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        <li><a href="index.html">Home</a></li>
+                        <li><a href="index.html#properties">Properties</a></li>
+                        <li><a href="about.html">About Us</a></li>
+                        <li><a href="contact.html">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>For Owners</h4>
+                    <ul>
+                        <li><a href="login.html">List Property</a></li>
+                        <li><a href="login.html">Owner Dashboard</a></li>
+                        <li><a href="#">Pricing</a></li>
+                        <li><a href="#">FAQ</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Contact</h4>
+                    <ul>
+                        <li><i class="fas fa-envelope"></i> info@rentar.com</li>
+                        <li><i class="fas fa-phone"></i> +91 98765 43210</li>
+                        <li><i class="fas fa-map-marker-alt"></i> Bangalore, India</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 RentAR. All rights reserved. | B.Tech CSE Major Project</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/smooth-nav.js"></script>
+</body>
+</html>

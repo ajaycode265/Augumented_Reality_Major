@@ -1,0 +1,35 @@
+{
+  "name": "rentar-webar-platform",
+  "version": "1.0.0",
+  "description": "Web-Based Augmented Reality Platform for Real-Time Rental Property Discovery",
+  "main": "index.html",
+  "scripts": {
+    "start": "http-server -p 8080 -c-1",
+    "start-https": "http-server -p 8443 -S -C cert.pem -K key.pem -c-1",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "WebAR",
+    "Augmented Reality",
+    "Real Estate",
+    "GPS",
+    "Three.js",
+    "Geospatial",
+    "Property Discovery"
+  ],
+  "author": "B.Tech CSE Final Year Project",
+  "license": "MIT",
+  "dependencies": {
+    "three": "^0.128.0"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/rentar.git"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

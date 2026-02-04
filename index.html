@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RentAR - AR Property Discovery</title>
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+    <div id="app">
+        <div id="loading-screen" class="loading-screen">
+            <div class="loading-content">
+                <h1>RentAR</h1>
+                <p>Initializing AR System...</p>
+                <div class="loading-spinner"></div>
+            </div>
+        </div>
+
+        <div id="ar-view" class="ar-view hidden">
+            <video id="camera-feed" autoplay playsinline></video>
+            <canvas id="ar-canvas"></canvas>
+            
+            <div class="ar-overlay">
+                <div class="top-bar">
+                    <div class="location-info">
+                        <span id="user-location">Acquiring GPS...</span>
+                    </div>
+                    <button id="toggle-view" class="btn-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                            <circle cx="12" cy="10" r="3"></circle>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="sensor-debug" id="sensor-debug">
+                    <div>Compass: <span id="compass-value">--</span>°</div>
+                    <div>Properties: <span id="property-count">0</span></div>
+                </div>
+
+                <div id="ar-info-card" class="ar-info-card hidden">
+                    <button class="close-btn" id="close-card">&times;</button>
+                    <h2 id="card-title"></h2>
+                    <div class="card-content">
+                        <div class="price-section">
+                            <span class="price" id="card-price"></span>
+                            <span class="availability" id="card-availability"></span>
+                        </div>
+                        <div class="trust-section">
+                            <div class="trust-label">Confidence Score</div>
+                            <div class="trust-score">
+                                <div class="trust-bar">
+                                    <div class="trust-fill" id="trust-fill"></div>
+                                </div>
+                                <span id="trust-value">0</span>%
+                            </div>
+                            <div class="verified-badge" id="verified-badge">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                                </svg>
+                                Owner Verified
+                            </div>
+                        </div>
+                        <div class="amenities" id="card-amenities"></div>
+                        <div class="distance-info">
+                            <span id="card-distance"></span> away
+                        </div>
+                        <button class="btn-primary" id="navigate-btn">Navigate</button>
+                        <button class="btn-secondary" id="contact-btn">Contact Owner</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="map-view" class="map-view hidden">
+            <div id="map-container"></div>
+            <button id="back-to-ar" class="btn-floating">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M15 18l-6-6 6-6"/>
+                </svg>
+                Back to AR
+            </button>
+        </div>
+
+        <div id="error-screen" class="error-screen hidden">
+            <h2>Unable to Initialize AR</h2>
+            <p id="error-message"></p>
+            <button id="retry-btn" class="btn-primary">Retry</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&callback=initMap" async defer></script>
+    
+    <script>
+        // Emergency fallback if module fails to load
+        window.addEventListener('error', function(e) {
+            console.error('Global error:', e.message, e.filename, e.lineno);
+            if (e.message && e.message.includes('module')) {
+                document.getElementById('loading-screen').classList.add('hidden');
+                document.getElementById('error-screen').classList.remove('hidden');
+                document.getElementById('error-message').textContent = 
+                    'Module loading error. Please check console for details.\n\n' + 
+                    'Error: ' + e.message;
+            }
+        });
+        
+        // Timeout fallback
+        setTimeout(function() {
+            var loading = document.getElementById('loading-screen');
+            if (loading && !loading.classList.contains('hidden')) {
+                console.warn('15 second timeout reached');
+                loading.classList.add('hidden');
+                document.getElementById('error-screen').classList.remove('hidden');
+                document.getElementById('error-message').textContent = 
+                    'Loading timeout. The app may not be compatible with this browser.\n\n' +
+                    'Try:\n' +
+                    '1. Refresh the page\n' +
+                    '2. Clear browser cache\n' +
+                    '3. Use Chrome or Safari\n' +
+                    '4. Check console for errors (F12)';
+            }
+        }, 15000);
+    </script>
+    
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

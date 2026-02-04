@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RentAR - Simple Version</title>
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+    <div id="app">
+        <div id="loading-screen" class="loading-screen">
+            <div class="loading-content">
+                <h1>RentAR</h1>
+                <p id="loading-text">Initializing...</p>
+                <div class="loading-spinner"></div>
+            </div>
+        </div>
+
+        <div id="ar-view" class="ar-view hidden">
+            <video id="camera-feed" autoplay playsinline></video>
+            <canvas id="ar-canvas"></canvas>
+            
+            <div class="ar-overlay">
+                <div class="top-bar">
+                    <div class="location-info">
+                        <span id="user-location">Loading...</span>
+                    </div>
+                </div>
+
+                <div class="sensor-debug" id="sensor-debug">
+                    <div>Heading: <span id="compass-value">--</span>°</div>
+                    <div>Properties: <span id="property-count">0</span></div>
+                </div>
+
+                <div id="ar-info-card" class="ar-info-card hidden">
+                    <button class="close-btn" id="close-card">&times;</button>
+                    <h2 id="card-title"></h2>
+                    <div class="card-content">
+                        <div class="price-section">
+                            <span class="price" id="card-price"></span>
+                            <span class="availability available" id="card-availability">Available</span>
+                        </div>
+                        <div class="trust-section">
+                            <div class="trust-label">Confidence Score</div>
+                            <div class="trust-score">
+                                <div class="trust-bar">
+                                    <div class="trust-fill" id="trust-fill"></div>
+                                </div>
+                                <span id="trust-value">0</span>%
+                            </div>
+                        </div>
+                        <div id="card-amenities"></div>
+                        <div class="distance-info">
+                            <span id="card-distance"></span> away
+                        </div>
+                        <button class="btn-primary" id="navigate-btn">Navigate</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <script>
+        console.log('Script starting...');
+        
+        // Simple AR App - No modules
+        let scene, camera, renderer, pins = [];
+        let properties = [];
+        let userLat = 12.9352, userLon = 77.6245;
+        let heading = 0;
+        
+        // Mock property data
+        const mockProperties = [
+            { id: 1, title: '2BHK Apartment', lat: 12.9352, lon: 77.6245, rent: 25000, distance: 100 },
+            { id: 2, title: '3BHK Villa', lat: 12.9698, lon: 77.7500, rent: 45000, distance: 500 },
+            { id: 3, title: '1BHK Studio', lat: 12.9716, lon: 77.6412, rent: 18000, distance: 300 }
+        ];
+        
+        async function init() {
+            console.log('Initializing...');
+            document.getElementById('loading-text').textContent = 'Requesting camera access...';
+            
+            // Initialize camera
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
+                });
+                const videoElement = document.getElementById('camera-feed');
+                videoElement.srcObject = stream;
+                console.log('Camera initialized');
+            } catch (error) {
+                console.warn('Camera failed:', error);
+                alert('Camera access denied. Please allow camera permissions in browser settings and refresh.\n\nFor Chrome: Settings > Site Settings > Camera > Allow');
+            }
+            
+            document.getElementById('loading-text').textContent = 'Setting up AR...';
+            
+            // Setup Three.js with transparent background
+            const canvas = document.getElementById('ar-canvas');
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 10000);
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x000000, 0);
+            
+            // Add lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+            scene.add(ambientLight);
+            
+            // Create AR pins
+            mockProperties.forEach((prop, i) => {
+                const angle = (i / mockProperties.length) * Math.PI * 2;
+                const distance = 5 + i * 2;
+                
+                const group = new THREE.Group();
+                
+                // Pin cone
+                const geometry = new THREE.ConeGeometry(0.3, 1, 8);
+                const material = new THREE.MeshPhongMaterial({ color: 0x4CAF50 });
+                const cone = new THREE.Mesh(geometry, material);
+                cone.position.y = 0.5;
+                group.add(cone);
+                
+                // Pin sphere
+                const sphereGeom = new THREE.SphereGeometry(0.35, 16, 16);
+                const sphereMat = new THREE.MeshPhongMaterial({ color: 0xFFFFFF });
+                const sphere = new THREE.Mesh(sphereGeom, sphereMat);
+                sphere.position.y = 1.2;
+                group.add(sphere);
+                
+                // Position
+                group.position.x = Math.sin(angle) * distance;
+                group.position.z = -Math.cos(angle) * distance;
+                group.position.y = 0;
+                
+                group.userData = { propertyId: prop.id, property: prop };
+                scene.add(group);
+                pins.push(group);
+            });
+            
+            properties = mockProperties;
+            document.getElementById('property-count').textContent = properties.length;
+            document.getElementById('user-location').textContent = 'Demo Mode';
+            
+            // Start GPS
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    pos => {
+                        userLat = pos.coords.latitude;
+                        userLon = pos.coords.longitude;
+                        document.getElementById('user-location').textContent = 
+                            userLat.toFixed(4) + ', ' + userLon.toFixed(4);
+                    },
+                    err => console.warn('GPS error:', err)
+                );
+            }
+            
+            // Start orientation
+            window.addEventListener('deviceorientation', e => {
+                if (e.alpha !== null) {
+                    heading = e.alpha;
+                    document.getElementById('compass-value').textContent = Math.round(heading);
+                    camera.rotation.y = THREE.MathUtils.degToRad(heading);
+                }
+            });
+            
+            // Auto-rotate for demo
+            setInterval(() => {
+                heading = (heading + 1) % 360;
+                document.getElementById('compass-value').textContent = Math.round(heading);
+                camera.rotation.y = THREE.MathUtils.degToRad(heading);
+            }, 50);
+            
+            // Setup click handler
+            canvas.addEventListener('click', onCanvasClick);
+            document.getElementById('close-card').addEventListener('click', () => {
+                document.getElementById('ar-info-card').classList.add('hidden');
+            });
+            
+            // Start render loop
+            animate();
+            
+            // Show AR view
+            setTimeout(() => {
+                document.getElementById('loading-screen').classList.add('hidden');
+                document.getElementById('ar-view').classList.remove('hidden');
+                console.log('AR view shown');
+            }, 1000);
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+        
+        function onCanvasClick(event) {
+            const rect = canvas.getBoundingClientRect();
+            const mouse = new THREE.Vector2();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+            
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(mouse, camera);
+            
+            const intersects = raycaster.intersectObjects(pins, true);
+            if (intersects.length > 0) {
+                let clickedGroup = intersects[0].object;
+                while (clickedGroup.parent && !clickedGroup.userData.propertyId) {
+                    clickedGroup = clickedGroup.parent;
+                }
+                
+                if (clickedGroup.userData.property) {
+                    showPropertyInfo(clickedGroup.userData.property);
+                }
+            }
+        }
+        
+        function showPropertyInfo(prop) {
+            document.getElementById('card-title').textContent = prop.title;
+            document.getElementById('card-price').textContent = '₹' + prop.rent.toLocaleString() + '/month';
+            document.getElementById('card-distance').textContent = prop.distance + 'm';
+            document.getElementById('trust-fill').style.width = '85%';
+            document.getElementById('trust-value').textContent = '85';
+            document.getElementById('card-amenities').innerHTML = 
+                '<h3>Amenities</h3><div class="amenity-list">' +
+                '<span class="amenity-tag">WiFi</span>' +
+                '<span class="amenity-tag">Parking</span>' +
+                '<span class="amenity-tag">Security</span>' +
+                '</div>';
+            
+            document.getElementById('ar-info-card').classList.remove('hidden');
+        }
+        
+        // Start when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+        
+        console.log('Script loaded');
+    </script>
+</body>
+</html>
