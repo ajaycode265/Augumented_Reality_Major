@@ -4,47 +4,58 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RentAR - Find Your Perfect Home with AR</title>
+    <link rel="stylesheet" href="css/design-system.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/map-section.css">
     <link rel="stylesheet" href="css/responsive.css">
     <link rel="stylesheet" href="css/mobile-fix.css">
+    <link rel="stylesheet" href="css/transitions.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         /* Featured Properties Section */
         .featured-properties {
             padding: 6rem 0;
-            background: var(--light);
+            background: var(--ds-bg-light);
         }
         
         .featured-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-            gap: 2rem;
-            margin-top: 3rem;
+            gap: 1.75rem;
+            margin-top: 2.5rem;
         }
         
         .featured-card {
             background: white;
-            border-radius: 20px;
+            border-radius: var(--ds-radius-lg);
             overflow: hidden;
-            box-shadow: var(--shadow);
-            transition: all var(--transition-base);
+            box-shadow: var(--ds-shadow-sm);
+            border: 1px solid var(--ds-border);
+            transition: all var(--ds-t-base);
             cursor: pointer;
+            display: flex;
+            flex-direction: column;
         }
         
         .featured-card:hover {
-            transform: translateY(-10px);
-            box-shadow: var(--shadow-lg);
+            transform: translateY(-8px);
+            box-shadow: var(--ds-shadow-lg);
+            border-color: transparent;
         }
         
         .featured-image {
             width: 100%;
-            height: 220px;
+            height: 210px;
             object-fit: cover;
+            display: block;
+            transition: transform 0.5s var(--ds-ease);
+        }
+        .featured-card:hover .featured-image {
+            transform: scale(1.04);
         }
         
         .featured-content {
-            padding: 1.5rem;
+            padding: 1.4rem 1.5rem 1.5rem;
         }
         
         .featured-header {
@@ -55,35 +66,41 @@
         }
         
         .featured-title {
-            font-size: 1.25rem;
+            font-size: 1.15rem;
             font-weight: 700;
-            color: var(--dark);
-            margin-bottom: 0.5rem;
+            color: var(--ds-text-dark);
+            margin-bottom: 0.35rem;
+            line-height: 1.3;
         }
         
         .listing-badge {
-            background: var(--gradient-accent);
+            background: var(--ds-grad-accent);
             color: white;
-            padding: 0.25rem 0.75rem;
-            border-radius: 20px;
-            font-size: 0.75rem;
-            font-weight: 600;
+            padding: 0.3rem 0.75rem;
+            border-radius: var(--ds-radius-pill);
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
         
         .featured-location {
-            color: var(--gray);
-            font-size: 0.95rem;
-            margin-bottom: 1rem;
+            color: var(--ds-text-light);
+            font-size: 0.85rem;
+            margin-bottom: 0.9rem;
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.4rem;
         }
         
         .featured-price {
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: var(--accent);
-            margin-bottom: 1rem;
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--ds-accent);
+            margin-bottom: 0.85rem;
+            letter-spacing: -0.02em;
         }
         
         .featured-details {
@@ -91,16 +108,19 @@
             gap: 1rem;
             margin-bottom: 1rem;
             padding-bottom: 1rem;
-            border-bottom: 1px solid var(--light);
+            border-bottom: 1px solid var(--ds-border);
+            flex-wrap: wrap;
         }
         
         .detail-item {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
-            color: var(--gray);
-            font-size: 0.9rem;
+            gap: 0.4rem;
+            color: var(--ds-text-mid);
+            font-size: 0.83rem;
+            font-weight: 500;
         }
+        .detail-item i { color: var(--ds-primary); font-size: 0.8rem; }
         
         .featured-actions {
             display: flex;
@@ -109,38 +129,45 @@
         
         .btn-view-details {
             flex: 1;
-            padding: 0.875rem;
-            background: var(--gradient);
+            padding: 0.8rem;
+            background: var(--ds-grad-primary);
             color: white;
             border: none;
-            border-radius: 12px;
+            border-radius: var(--ds-radius-md);
             font-weight: 600;
+            font-size: 0.88rem;
             cursor: pointer;
-            transition: all var(--transition-base);
+            transition: all var(--ds-t-base);
+            font-family: 'Inter', sans-serif;
+            box-shadow: 0 4px 12px rgba(26,43,109,0.2);
         }
         
         .btn-view-details:hover {
             transform: translateY(-2px);
-            box-shadow: var(--shadow);
+            box-shadow: 0 8px 20px rgba(26,43,109,0.35);
         }
         
         .btn-ar-view {
-            padding: 0.875rem 1.25rem;
-            background: var(--gradient-accent);
+            padding: 0.8rem 1.1rem;
+            background: var(--ds-grad-accent);
             color: white;
             border: none;
-            border-radius: 12px;
+            border-radius: var(--ds-radius-md);
             font-weight: 600;
+            font-size: 0.88rem;
             cursor: pointer;
-            transition: all var(--transition-base);
+            transition: all var(--ds-t-base);
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.4rem;
+            font-family: 'Inter', sans-serif;
+            box-shadow: 0 4px 12px rgba(244,124,32,0.25);
+            white-space: nowrap;
         }
         
         .btn-ar-view:hover {
-            transform: translateY(-2px) scale(1.05);
-            box-shadow: var(--shadow);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(244,124,32,0.42);
         }
         
         /* Enhanced Map Section */
@@ -151,10 +178,11 @@
         
         .map-wrapper {
             background: white;
-            border-radius: 24px;
+            border-radius: var(--ds-radius-lg);
             overflow: hidden;
-            box-shadow: var(--shadow-lg);
+            box-shadow: var(--ds-shadow-lg);
             margin-top: 2rem;
+            border: 1px solid var(--ds-border);
         }
         
         .map-controls {
@@ -167,17 +195,20 @@
         }
         
         .map-filter {
-            padding: 0.75rem 1rem;
-            border: 2px solid var(--gray-lighter);
-            border-radius: 12px;
-            font-size: 0.95rem;
+            padding: 0.65rem 1rem;
+            border: 2px solid var(--ds-border);
+            border-radius: var(--ds-radius-md);
+            font-size: 0.9rem;
+            font-family: 'Inter', sans-serif;
             background: white;
             cursor: pointer;
-            transition: all var(--transition-base);
+            color: var(--ds-text-dark);
+            transition: all var(--ds-t-base);
         }
         
-        .map-filter:hover {
-            border-color: var(--primary);
+        .map-filter:hover, .map-filter:focus {
+            border-color: var(--ds-primary);
+            outline: none;
         }
         
         #main-map {
@@ -187,15 +218,16 @@
         
         /* Enhanced Search Bar */
         .search-section {
-            padding: 2rem 0;
-            background: white;
+            padding: 2.5rem 0;
+            background: var(--ds-bg-light);
         }
         
         .search-container {
             background: white;
-            padding: 2rem;
-            border-radius: 24px;
-            box-shadow: var(--shadow-lg);
+            padding: 1.75rem 2rem;
+            border-radius: var(--ds-radius-lg);
+            box-shadow: var(--ds-shadow-md);
+            border: 1px solid var(--ds-border);
         }
         
         .search-row {
@@ -220,35 +252,41 @@
         
         .search-main-input {
             width: 100%;
-            padding: 1.25rem 1.25rem 1.25rem 3.5rem;
-            border: 2px solid var(--gray-lighter);
-            border-radius: 16px;
-            font-size: 1rem;
-            transition: all var(--transition-base);
+            padding: 1rem 1rem 1rem 3.25rem;
+            border: 2px solid var(--ds-border);
+            border-radius: var(--ds-radius-pill);
+            font-size: 0.97rem;
+            font-family: 'Inter', sans-serif;
+            transition: all var(--ds-t-base);
+            color: var(--ds-text-dark);
+            background: var(--ds-bg-light);
         }
         
         .search-main-input:focus {
             outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 4px rgba(30, 64, 175, 0.1);
+            border-color: var(--ds-primary);
+            background: white;
+            box-shadow: 0 0 0 4px rgba(26, 43, 109, 0.1);
         }
         
         .btn-search {
-            padding: 1.25rem 2.5rem;
-            background: var(--gradient);
+            padding: 1rem 2rem;
+            background: var(--ds-grad-primary);
             color: white;
             border: none;
-            border-radius: 16px;
-            font-size: 1rem;
+            border-radius: var(--ds-radius-pill);
+            font-size: 0.97rem;
             font-weight: 600;
             cursor: pointer;
-            transition: all var(--transition-base);
+            transition: all var(--ds-t-base);
             white-space: nowrap;
+            font-family: 'Inter', sans-serif;
+            box-shadow: 0 4px 14px rgba(26,43,109,0.25);
         }
         
         .btn-search:hover {
             transform: translateY(-2px);
-            box-shadow: var(--shadow);
+            box-shadow: 0 8px 24px rgba(26,43,109,0.38);
         }
         
         .search-filters {
@@ -259,20 +297,27 @@
         }
         
         .filter-chip {
-            padding: 0.5rem 1rem;
-            background: var(--light);
-            border: 2px solid transparent;
-            border-radius: 20px;
+            padding: 0.45rem 1rem;
+            background: var(--ds-bg-light);
+            border: 2px solid var(--ds-border);
+            border-radius: var(--ds-radius-pill);
             cursor: pointer;
-            transition: all var(--transition-base);
-            font-size: 0.9rem;
+            transition: all var(--ds-t-fast);
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--ds-text-mid);
+            font-family: 'Inter', sans-serif;
         }
         
-        .filter-chip:hover,
+        .filter-chip:hover {
+            border-color: var(--ds-primary);
+            color: var(--ds-primary);
+        }
         .filter-chip.active {
-            background: var(--primary);
+            background: var(--ds-primary);
             color: white;
-            border-color: var(--primary);
+            border-color: var(--ds-primary);
+            box-shadow: 0 4px 12px rgba(26,43,109,0.22);
         }
         
         .no-results {
@@ -290,12 +335,13 @@
         @media (max-width: 768px) {
             /* Fix navbar and hero overlap */
             .hero {
-                padding-top: 100px !important;
-                min-height: 100vh;
+                padding-top: 1rem !important;
+                min-height: 95vh;
+                background: linear-gradient(160deg, #f0f4ff 0%, #e8efff 50%, #fef4ec 100%) !important;
             }
             
             .hero-content {
-                padding-top: 2rem;
+                padding-top: 1rem;
             }
             
             .hero-title {
@@ -341,7 +387,7 @@
             }
             
             .mobile-menu-toggle {
-                display: flex !important;
+                display: none !important;
             }
             
             .featured-grid {
@@ -395,15 +441,29 @@
             <button class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Toggle menu">
                 <i class="fas fa-bars"></i>
             </button>
+            <button class="btn-mobile-login" onclick="window.location.href='login.html'">
+                <i class="fas fa-user"></i> Login
+            </button>
         </div>
     </nav>
 
     <!-- Hero Section -->
     <section class="hero" id="home">
         <div class="hero-overlay"></div>
-        <div class="container hero-content">
+        <div class="hero-wave">
+            <svg viewBox="0 0 1440 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+                <path d="M0,40 C360,80 1080,0 1440,40 L1440,80 L0,80 Z" fill="#f5f7fb"/>
+            </svg>
+            <svg viewBox="0 0 1440 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+                <path d="M0,40 C360,80 1080,0 1440,40 L1440,80 L0,80 Z" fill="#f5f7fb"/>
+            </svg>
+        </div>
+        <div class="container hero-content hero-animate">
+            <div class="hero-badge">
+                <i class="fas fa-vr-cardboard"></i> India's First AR-Powered Rental Platform
+            </div>
             <h1 class="hero-title">Find Your Dream Home with <span class="gradient-text">Augmented Reality</span></h1>
-            <p class="hero-subtitle">Experience properties like never before. See them in your surroundings with AR technology.</p>
+            <p class="hero-subtitle">Experience properties like never before. See them in your surroundings with AR technology — right from your phone.</p>
             <div class="hero-buttons">
                 <button class="btn-primary" onclick="document.getElementById('search').scrollIntoView({behavior: 'smooth'})">
                     <i class="fas fa-search"></i> Search Properties
@@ -430,7 +490,7 @@
     </section>
 
     <!-- Search Section -->
-    <section class="search-section" id="search">
+    <section class="search-section animate-on-scroll" id="search">
         <div class="container">
             <h2 class="section-title">Search Properties in Uttarakhand</h2>
             <div class="search-container">
@@ -461,10 +521,10 @@
     </section>
 
     <!-- Featured Properties Section -->
-    <section class="featured-properties" id="featured">
+    <section class="featured-properties animate-on-scroll" id="featured">
         <div class="container">
             <h2 class="section-title">Featured Properties in Uttarakhand</h2>
-            <p style="text-align: center; color: var(--gray); margin-bottom: 2rem;">
+            <p class="section-subtitle">
                 Explore premium rental and lease properties across beautiful Uttarakhand
             </p>
             <div class="featured-grid" id="featured-grid">
@@ -479,10 +539,10 @@
     </section>
 
     <!-- Map Section -->
-    <section class="properties-map" id="map">
+    <section class="properties-map animate-on-scroll" id="map">
         <div class="container">
             <h2 class="section-title">Explore Properties on Map</h2>
-            <p style="text-align: center; color: var(--gray); margin-bottom: 2rem;">
+            <p class="section-subtitle">
                 View all available properties across Uttarakhand
             </p>
             <div class="map-wrapper">
@@ -513,7 +573,7 @@
     </section>
 
     <!-- Why Choose RentAR Section -->
-    <section class="features" id="features">
+    <section class="features animate-on-scroll" id="features">
         <div class="container">
             <h2 class="section-title">Why Choose RentAR?</h2>
             <div class="features-grid">
@@ -609,10 +669,109 @@
         </div>
     </footer>
 
-    <!-- Google Maps API -->
+    <!-- Global bridge: ensure window.initMap exists before Maps API loads -->
+    <script>
+        window.initMap = function () {
+            window._mapsApiReady = true;
+            if (typeof window._appInitMap === 'function') {
+                window._appInitMap();
+            }
+        };
+    </script>
+
+    <!-- Google Maps JavaScript API -->
     <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCw6LcjuyAfQY4FTTGqctcbjfdJtDZ-ydE&callback=initMap" async defer></script>
-    <script src="js/properties-data.js"></script>
-    <script src="js/smooth-nav.js"></script>
-    <script src="js/integrated-app.js"></script>
+
+    <script src="js/page-transitions.js"></script>
+    <!-- Firebase-powered app module -->
+    <script type="module" src="js/integrated-app.js"></script>
+    <script>
+        /* Scroll-triggered fade-in for sections and cards */
+        (function() {
+            const io = new IntersectionObserver((entries) => {
+                entries.forEach(e => {
+                    if (e.isIntersecting) {
+                        e.target.classList.add('animated');
+                        io.unobserve(e.target);
+                    }
+                });
+            }, { threshold: 0.08, rootMargin: '0px 0px -60px 0px' });
+
+            document.querySelectorAll('.animate-on-scroll').forEach(el => io.observe(el));
+
+            /* Observe dynamically rendered featured cards */
+            const mutObs = new MutationObserver(() => {
+                document.querySelectorAll('.featured-card:not(.card-observed)').forEach(card => {
+                    card.classList.add('card-observed', 'animate-on-scroll');
+                    setTimeout(() => io.observe(card), 10);
+                });
+            });
+            const grid = document.getElementById('featured-grid');
+            if (grid) mutObs.observe(grid, { childList: true });
+
+            /* Stat count-up animation */
+            function countUp(el, target, suffix) {
+                let start = 0;
+                const dur = 1600;
+                const step = target / (dur / 16);
+                const timer = setInterval(() => {
+                    start += step;
+                    if (start >= target) { start = target; clearInterval(timer); }
+                    el.textContent = Math.floor(start) + (suffix || '');
+                }, 16);
+            }
+
+            const statsObserver = new IntersectionObserver((entries) => {
+                entries.forEach(e => {
+                    if (e.isIntersecting) {
+                        const h3 = e.target.querySelector('h3');
+                        if (h3 && !h3.dataset.counted) {
+                            h3.dataset.counted = '1';
+                            const txt = h3.textContent.trim();
+                            const num = parseInt(txt.replace(/[^0-9]/g, ''));
+                            const suffix = txt.replace(/[0-9]/g, '');
+                            if (!isNaN(num)) countUp(h3, num, suffix);
+                        }
+                        statsObserver.unobserve(e.target);
+                    }
+                });
+            }, { threshold: 0.5 });
+
+            document.querySelectorAll('.stat-card').forEach(c => statsObserver.observe(c));
+        })();
+    </script>
+
+    <!-- Mobile menu – inline, no external JS dependency -->
+    <script>
+    (function () {
+        var btn  = document.getElementById('mobile-menu-toggle');
+        var menu = document.querySelector('.nav-menu');
+        if (!btn || !menu) return;
+
+        btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var open = menu.classList.toggle('active');
+            var icon = btn.querySelector('i');
+            if (icon) icon.className = open ? 'fas fa-times' : 'fas fa-bars';
+        });
+
+        menu.querySelectorAll('a, button').forEach(function (el) {
+            el.addEventListener('click', function () {
+                menu.classList.remove('active');
+                var icon = btn.querySelector('i');
+                if (icon) icon.className = 'fas fa-bars';
+            });
+        });
+
+        document.addEventListener('click', function (e) {
+            if (menu.classList.contains('active') &&
+                !btn.contains(e.target) && !menu.contains(e.target)) {
+                menu.classList.remove('active');
+                var icon = btn.querySelector('i');
+                if (icon) icon.className = 'fas fa-bars';
+            }
+        });
+    }());
+    </script>
 </body>
 </html>

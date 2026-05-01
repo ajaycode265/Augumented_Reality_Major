@@ -1,134 +1,126 @@
-// Integrated Application - Maps, Search, Featured Properties, and AR
-let map;
-let markers = [];
-let allProperties = [];
-let filteredProperties = [];
-let infoWindow;
-let mapInitialized = false;
-let propertiesLoaded = false;
+// integrated-app.js  –  Firebase Firestore Real-time Homepage (Modular SDK v10)
+import { db } from './firebase.js';
+import { collection, query, orderBy, onSnapshot }
+    from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
-// Initialize Google Map
+// ─── State ───────────────────────────────────────────────────────────────────
+let map              = null;
+let markers          = [];
+let infoWindow       = null;
+let allProperties    = [];
+let filteredProps    = [];
+let mapReady         = false;
+
+// ─── Google Maps initialiser (called via global bridge in index.html) ─────────
 function initMap() {
-    // Check if map container exists
-    const mapContainer = document.getElementById('main-map');
-    if (!mapContainer) {
-        console.error('Map container not found');
-        return;
-    }
-    
-    // Center on Uttarakhand
-    const uttarakhandCenter = { lat: 29.9457, lng: 78.1642 };
-    
-    try {
-        map = new google.maps.Map(mapContainer, {
-            zoom: 8,
-            center: uttarakhandCenter,
-            styles: [
-                {
-                    featureType: 'poi',
-                    elementType: 'labels',
-                    stylers: [{ visibility: 'off' }]
-                }
-            ],
-            mapTypeControl: true,
-            streetViewControl: true,
-            fullscreenControl: true
-        });
-        
-        infoWindow = new google.maps.InfoWindow();
-        mapInitialized = true;
-        
-        console.log('✅ Map initialized successfully');
-        
-        // Load properties after map is ready
-        loadAllProperties();
-    } catch (error) {
-        console.error('Map initialization error:', error);
-        // Retry after a short delay
-        setTimeout(() => {
-            if (!mapInitialized) {
-                console.log('Retrying map initialization...');
-                initMap();
-            }
-        }, 1000);
-    }
+    const container = document.getElementById('main-map');
+    if (!container) return;
+
+    map = new google.maps.Map(container, {
+        zoom:   8,
+        center: { lat: 29.9457, lng: 78.1642 },
+        styles: [{ featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] }],
+        mapTypeControl:    true,
+        streetViewControl: true,
+        fullscreenControl: true,
+    });
+
+    infoWindow = new google.maps.InfoWindow();
+    mapReady   = true;
+
+    // Render markers if Firestore data is already available
+    if (allProperties.length) renderMarkers(filteredProps);
 }
 
-// Load all properties
-function loadAllProperties() {
-    // Check if properties data is available
-    if (typeof uttarakhandProperties === 'undefined') {
-        console.error('Properties data not loaded yet, retrying...');
-        setTimeout(loadAllProperties, 500);
-        return;
-    }
-    
-    allProperties = uttarakhandProperties;
-    filteredProperties = [...allProperties];
-    propertiesLoaded = true;
-    
-    console.log(`✅ Loaded ${allProperties.length} properties`);
-    
-    // Update UI
-    renderFeaturedProperties(filteredProperties);
-    
-    // Only render map markers if map is initialized
-    if (mapInitialized && map) {
-        renderMapMarkers(filteredProperties);
-    } else {
-        console.log('Map not ready yet, will render markers when ready');
-    }
-    
-    updatePropertyCount();
+// Register with global bridge; also handle case where Maps loaded first
+window.initMap = initMap;
+if (window._mapsApiReady) initMap();
+
+// ─── Firestore Real-time Listener ────────────────────────────────────────────
+(function startFirestoreListener() {
+    const q = query(collection(db, 'properties'), orderBy('createdAt', 'desc'));
+
+    // Show loading state
+    showLoadingState();
+
+    onSnapshot(q, (snap) => {
+        allProperties = snap.docs.map(d => normalise(d.id, d.data()));
+        filteredProps  = [...allProperties];
+
+        renderCards(filteredProps);
+        if (mapReady) renderMarkers(filteredProps);
+        updateCounts();
+    }, (err) => {
+        console.error('Firestore error:', err);
+        showErrorState();
+    });
+})();
+
+// ─── Normalise Firestore doc → internal property object ──────────────────────
+function normalise(id, d) {
+    return {
+        id,
+        name:        d.title         || 'Untitled Property',
+        title:       d.title         || 'Untitled Property',
+        location:    d.locationName  || '',
+        city:        d.city          || extractCity(d.locationName),
+        lat:         d.latitude      || 0,
+        lon:         d.longitude     || 0,
+        rent:        d.price         || 0,
+        type:        d.propertyType  || 'Property',
+        listingType: d.listingType   || 'Rent',
+        bedrooms:    d.bedrooms      ?? null,
+        bathrooms:   d.bathrooms     ?? null,
+        image:       d.imageUrl      || 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800&q=80',
+        description: d.description   || '',
+        createdAt:   d.createdAt,
+    };
 }
 
-// Render featured properties cards
-function renderFeaturedProperties(properties) {
+function extractCity(loc) {
+    if (!loc) return '';
+    return loc.split(',')[0].trim();
+}
+
+// ─── Render property cards ────────────────────────────────────────────────────
+function renderCards(props) {
     const grid = document.getElementById('featured-grid');
-    const noResults = document.getElementById('no-results');
-    
-    if (properties.length === 0) {
+    const noR  = document.getElementById('no-results');
+    if (!grid) return;
+
+    if (!props.length) {
         grid.innerHTML = '';
-        noResults.classList.remove('hidden');
+        noR?.classList.remove('hidden');
         return;
     }
-    
-    noResults.classList.add('hidden');
-    
-    grid.innerHTML = properties.map(property => `
-        <div class="featured-card" data-property-id="${property.id}">
-            <img src="${property.image}" alt="${property.name}" class="featured-image">
+    noR?.classList.add('hidden');
+
+    grid.innerHTML = props.map(p => `
+        <div class="featured-card" data-id="${p.id}">
+            <img src="${p.image}" alt="${p.name}" class="featured-image"
+                 onerror="this.src='https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800&q=80'">
             <div class="featured-content">
                 <div class="featured-header">
                     <div>
-                        <h3 class="featured-title">${property.name}</h3>
+                        <h3 class="featured-title">${p.name}</h3>
                         <div class="featured-location">
                             <i class="fas fa-map-marker-alt"></i>
-                            ${property.location}
+                            ${p.location || `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`}
                         </div>
                     </div>
-                    <span class="listing-badge">${property.listingType}</span>
+                    <span class="listing-badge">${p.listingType}</span>
                 </div>
-                <div class="featured-price">₹${property.rent.toLocaleString()}/month</div>
+                <div class="featured-price">₹${Number(p.rent).toLocaleString('en-IN')}/month</div>
                 <div class="featured-details">
-                    <div class="detail-item">
-                        <i class="fas fa-bed"></i>
-                        <span>${property.bedrooms} Beds</span>
-                    </div>
-                    <div class="detail-item">
-                        <i class="fas fa-bath"></i>
-                        <span>${property.bathrooms} Baths</span>
-                    </div>
-                    <div class="detail-item">
-                        <i class="fas fa-ruler-combined"></i>
-                        <span>${property.area}</span>
-                    </div>
+                    ${p.bedrooms  != null ? `<div class="detail-item"><i class="fas fa-bed"></i><span>${p.bedrooms} Beds</span></div>`  : ''}
+                    ${p.bathrooms != null ? `<div class="detail-item"><i class="fas fa-bath"></i><span>${p.bathrooms} Baths</span></div>` : ''}
+                    <div class="detail-item"><i class="fas fa-tag"></i><span>${p.type}</span></div>
                 </div>
                 <div class="featured-actions">
-                    <button class="btn-view-details" onclick="viewPropertyDetails(${property.id})">
+                    <button class="btn-view-details" onclick="viewPropertyDetails('${p.id}')">
                         <i class="fas fa-info-circle"></i> Details
                     </button>
-                    <button class="btn-ar-view" onclick="launchPropertyAR(${property.id})">
+                    <button class="btn-ar-view" onclick="launchPropertyAR('${p.id}')">
                         <i class="fas fa-cube"></i> AR
                     </button>
                 </div>
@@ -137,321 +129,233 @@ function renderFeaturedProperties(properties) {
     `).join('');
 }
 
-// Render map markers
-function renderMapMarkers(properties) {
-    // Check if map is initialized
-    if (!map || !mapInitialized) {
-        console.log('⚠️ Map not initialized, skipping marker rendering');
-        return;
-    }
-    
-    // Clear existing markers
-    markers.forEach(marker => marker.setMap(null));
+// ─── Render map markers ───────────────────────────────────────────────────────
+function renderMarkers(props) {
+    if (!map) return;
+    markers.forEach(m => m.setMap(null));
     markers = [];
-    
-    // Create new markers
-    properties.forEach(property => {
+
+    const MARKER_SVG = encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="50" viewBox="0 0 40 50">
+            <path fill="#f97316" stroke="#fff" stroke-width="2"
+                  d="M20 0C11.716 0 5 6.716 5 15c0 8.284 15 35 15 35S35 23.284 35 15C35 6.716 28.284 0 20 0z"/>
+            <circle cx="20" cy="15" r="6" fill="#fff"/>
+        </svg>`
+    );
+
+    props.forEach(p => {
+        if (!p.lat || !p.lon) return;
         const marker = new google.maps.Marker({
-            position: { lat: property.lat, lng: property.lon },
-            map: map,
-            title: property.name,
+            position:  { lat: p.lat, lng: p.lon },
+            map,
+            title:     p.name,
             icon: {
-                url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
-                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="50" viewBox="0 0 40 50">
-                        <path fill="#f97316" stroke="#fff" stroke-width="2" d="M20 0C11.716 0 5 6.716 5 15c0 8.284 15 35 15 35s15-26.716 15-35C35 6.716 28.284 0 20 0z"/>
-                        <circle cx="20" cy="15" r="6" fill="#fff"/>
-                    </svg>
-                `),
+                url:        'data:image/svg+xml;charset=UTF-8,' + MARKER_SVG,
                 scaledSize: new google.maps.Size(40, 50),
-                anchor: new google.maps.Point(20, 50)
+                anchor:     new google.maps.Point(20, 50),
             },
-            animation: google.maps.Animation.DROP
+            animation: google.maps.Animation.DROP,
         });
-        
-        // Add click listener
+
         marker.addListener('click', () => {
-            showMarkerInfo(property, marker);
+            infoWindow.setContent(buildInfoContent(p));
+            infoWindow.open(map, marker);
         });
-        
         markers.push(marker);
     });
-    
-    // Update visible count
-    document.getElementById('visible-markers').textContent = properties.length;
-    
-    // Fit bounds if properties exist
-    if (properties.length > 0) {
+
+    const countEl = document.getElementById('visible-markers');
+    if (countEl) countEl.textContent = markers.length;
+
+    if (markers.length > 0) {
         const bounds = new google.maps.LatLngBounds();
-        properties.forEach(property => {
-            bounds.extend({ lat: property.lat, lng: property.lon });
-        });
+        props.forEach(p => { if (p.lat && p.lon) bounds.extend({ lat: p.lat, lng: p.lon }); });
         map.fitBounds(bounds);
     }
 }
 
-// Show marker info window
-function showMarkerInfo(property, marker) {
-    const content = `
-        <div style="padding: 1rem; max-width: 300px;">
-            <h3 style="margin: 0 0 0.5rem 0; color: #1e293b; font-size: 1.1rem;">${property.name}</h3>
-            <p style="margin: 0 0 0.5rem 0; color: #64748b; font-size: 0.9rem;">
-                <i class="fas fa-map-marker-alt"></i> ${property.location}
+function buildInfoContent(p) {
+    return `
+        <div style="padding:.75rem;max-width:280px;font-family:'Segoe UI',sans-serif;">
+            <h3 style="margin:0 0 .4rem;color:#1e293b;font-size:1rem;">${p.name}</h3>
+            ${p.location ? `<p style="margin:0 0 .4rem;color:#64748b;font-size:.85rem;"><i class="fas fa-map-marker-alt"></i> ${p.location}</p>` : ''}
+            <p style="margin:0 0 .6rem;color:#f97316;font-size:1.15rem;font-weight:700;">
+                ₹${Number(p.rent).toLocaleString('en-IN')}/month
             </p>
-            <p style="margin: 0 0 0.75rem 0; color: #f97316; font-size: 1.25rem; font-weight: 700;">
-                ₹${property.rent.toLocaleString()}/month
-            </p>
-            <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
-                <span style="background: #f1f5f9; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.85rem;">
-                    <i class="fas fa-bed"></i> ${property.bedrooms} Beds
-                </span>
-                <span style="background: #f1f5f9; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.85rem;">
-                    <i class="fas fa-bath"></i> ${property.bathrooms} Baths
-                </span>
+            <div style="display:flex;gap:.4rem;margin-bottom:.75rem;flex-wrap:wrap;">
+                ${p.bedrooms  != null ? `<span style="background:#f1f5f9;padding:.2rem .5rem;border-radius:4px;font-size:.82rem;"><i class="fas fa-bed"></i> ${p.bedrooms} Beds</span>`  : ''}
+                ${p.bathrooms != null ? `<span style="background:#f1f5f9;padding:.2rem .5rem;border-radius:4px;font-size:.82rem;"><i class="fas fa-bath"></i> ${p.bathrooms} Baths</span>` : ''}
+                <span style="background:#f1f5f9;padding:.2rem .5rem;border-radius:4px;font-size:.82rem;">${p.type}</span>
             </div>
-            <button 
-                onclick="launchPropertyAR(${property.id})" 
-                style="width: 100%; padding: 0.75rem; background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.95rem;">
+            <button onclick="launchPropertyAR('${p.id}')"
+                    style="width:100%;padding:.65rem;background:linear-gradient(135deg,#f97316,#ea580c);
+                           color:white;border:none;border-radius:8px;font-weight:600;
+                           cursor:pointer;font-size:.9rem;">
                 <i class="fas fa-cube"></i> View in AR
             </button>
-        </div>
-    `;
-    
-    infoWindow.setContent(content);
-    infoWindow.open(map, marker);
+        </div>`;
 }
 
-// Search functionality
+// ─── Search ───────────────────────────────────────────────────────────────────
 function performSearch() {
-    const searchTerm = document.getElementById('main-search-input').value.toLowerCase().trim();
-    
-    if (!searchTerm) {
-        filteredProperties = [...allProperties];
+    const term = document.getElementById('main-search-input')?.value.toLowerCase().trim() || '';
+
+    if (!term) {
+        filteredProps = [...allProperties];
     } else {
-        filteredProperties = allProperties.filter(property => {
-            return (
-                property.name.toLowerCase().includes(searchTerm) ||
-                property.location.toLowerCase().includes(searchTerm) ||
-                property.city.toLowerCase().includes(searchTerm) ||
-                property.type.toLowerCase().includes(searchTerm) ||
-                property.listingType.toLowerCase().includes(searchTerm)
-            );
-        });
+        filteredProps = allProperties.filter(p =>
+            p.name.toLowerCase().includes(term)      ||
+            p.location.toLowerCase().includes(term)  ||
+            p.city.toLowerCase().includes(term)      ||
+            p.type.toLowerCase().includes(term)      ||
+            p.listingType.toLowerCase().includes(term)
+        );
     }
-    
-    // If no results found, show message but keep original properties visible
-    if (filteredProperties.length === 0 && searchTerm) {
-        // Show no results message
-        const grid = document.getElementById('featured-grid');
-        const noResults = document.getElementById('no-results');
-        
-        noResults.classList.remove('hidden');
-        grid.innerHTML = '';
-        
-        // Keep map showing all properties
-        renderMapMarkers(allProperties);
-    } else {
-        // Show filtered results
-        renderFeaturedProperties(filteredProperties);
-        renderMapMarkers(filteredProperties);
-    }
-    
-    updatePropertyCount();
-    
-    // Scroll to results
-    document.getElementById('featured').scrollIntoView({ behavior: 'smooth' });
+
+    renderCards(filteredProps);
+    renderMarkers(filteredProps);
+    updateCounts();
+
+    document.getElementById('featured')?.scrollIntoView({ behavior: 'smooth' });
 }
 
-// Filter by type
+// ─── Filter by type chip ──────────────────────────────────────────────────────
 function filterByType(type) {
-    // Update active filter chip
-    document.querySelectorAll('.filter-chip').forEach(chip => {
-        chip.classList.remove('active');
-    });
-    event.target.classList.add('active');
-    
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    event?.target?.classList.add('active');
+
     if (type === 'all') {
-        filteredProperties = [...allProperties];
+        filteredProps = [...allProperties];
     } else if (type === 'rent' || type === 'lease') {
-        filteredProperties = allProperties.filter(p => 
-            p.listingType.toLowerCase() === type
-        );
+        filteredProps = allProperties.filter(p => p.listingType.toLowerCase() === type);
     } else {
-        filteredProperties = allProperties.filter(p => 
-            p.type.toLowerCase() === type.toLowerCase()
-        );
+        filteredProps = allProperties.filter(p => p.type.toLowerCase() === type.toLowerCase());
     }
-    
-    renderFeaturedProperties(filteredProperties);
-    renderMapMarkers(filteredProperties);
-    updatePropertyCount();
+    renderCards(filteredProps);
+    renderMarkers(filteredProps);
+    updateCounts();
 }
 
-// Filter map by city
+// ─── Map dropdown filters ──────────────────────────────────────────────────────
 function filterMapByCity() {
-    const city = document.getElementById('city-filter').value;
-    
-    if (city === 'all') {
-        filteredProperties = [...allProperties];
-    } else {
-        filteredProperties = allProperties.filter(p => p.city === city);
-    }
-    
-    renderFeaturedProperties(filteredProperties);
-    renderMapMarkers(filteredProperties);
-    updatePropertyCount();
+    const city = document.getElementById('city-filter')?.value;
+    filteredProps = city === 'all'
+        ? [...allProperties]
+        : allProperties.filter(p => p.city === city);
+    renderCards(filteredProps);
+    renderMarkers(filteredProps);
+    updateCounts();
 }
 
-// Filter map by type
 function filterMapByType() {
-    const type = document.getElementById('type-filter').value;
-    
-    if (type === 'all') {
-        filteredProperties = [...allProperties];
-    } else {
-        filteredProperties = allProperties.filter(p => p.type === type);
-    }
-    
-    renderFeaturedProperties(filteredProperties);
-    renderMapMarkers(filteredProperties);
-    updatePropertyCount();
+    const type = document.getElementById('type-filter')?.value;
+    filteredProps = type === 'all'
+        ? [...allProperties]
+        : allProperties.filter(p => p.type === type);
+    renderCards(filteredProps);
+    renderMarkers(filteredProps);
+    updateCounts();
 }
 
-// Update property count
-function updatePropertyCount() {
-    document.getElementById('total-properties').textContent = allProperties.length;
-    document.getElementById('visible-markers').textContent = filteredProperties.length;
-}
-
-// View property details
-function viewPropertyDetails(propertyId) {
-    const property = allProperties.find(p => p.id === propertyId);
-    if (!property) return;
-    
-    // Store property in session storage
-    sessionStorage.setItem('selectedProperty', JSON.stringify(property));
-    
-    // For now, show alert (you can create a modal or detail page)
-    alert(`Property Details:\n\n${property.name}\n${property.location}\n\n${property.description}\n\nAmenities:\n${property.amenities.join(', ')}`);
-}
-
-// Launch AR for specific property
-function launchPropertyAR(propertyId) {
-    const property = allProperties.find(p => p.id === propertyId);
-    if (!property) return;
-    
-    // Store property in session storage for AR view
-    sessionStorage.setItem('arProperty', JSON.stringify(property));
-    
-    // Redirect to AR view
-    window.location.href = '../ar-property.html?id=' + propertyId;
-}
-
-// Clear search and reset to all properties
+// ─── Clear search ─────────────────────────────────────────────────────────────
 function clearSearch() {
-    document.getElementById('main-search-input').value = '';
-    filteredProperties = [...allProperties];
-    
-    // Reset active filter
-    document.querySelectorAll('.filter-chip').forEach(chip => {
-        chip.classList.remove('active');
-    });
-    const allFilter = document.querySelector('.filter-chip[data-filter="all"]');
-    if (allFilter) {
-        allFilter.classList.add('active');
-    }
-    
-    // Render all properties
-    renderFeaturedProperties(filteredProperties);
-    renderMapMarkers(filteredProperties);
-    updatePropertyCount();
-    
-    // Hide no results message
-    document.getElementById('no-results').classList.add('hidden');
+    const inp = document.getElementById('main-search-input');
+    if (inp) inp.value = '';
+    filteredProps = [...allProperties];
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    document.querySelector('.filter-chip[data-filter="all"]')?.classList.add('active');
+    renderCards(filteredProps);
+    renderMarkers(filteredProps);
+    updateCounts();
+    document.getElementById('no-results')?.classList.add('hidden');
 }
 
-// Search on Enter key
+// ─── Counts ───────────────────────────────────────────────────────────────────
+function updateCounts() {
+    const totalEl   = document.getElementById('total-properties');
+    const visibleEl = document.getElementById('visible-markers');
+    if (totalEl)   totalEl.textContent   = allProperties.length;
+    if (visibleEl) visibleEl.textContent = filteredProps.length;
+}
+
+// ─── View / AR ────────────────────────────────────────────────────────────────
+function viewPropertyDetails(id) {
+    const p = allProperties.find(x => x.id === id);
+    if (!p) return;
+    sessionStorage.setItem('selectedProperty', JSON.stringify(p));
+    const details = [
+        `📍 ${p.location || `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`}`,
+        `💰 ₹${Number(p.rent).toLocaleString('en-IN')}/month`,
+        `🏠 ${p.type} — ${p.listingType}`,
+        p.bedrooms  != null ? `🛏  ${p.bedrooms} Bedrooms`  : '',
+        p.bathrooms != null ? `🚿 ${p.bathrooms} Bathrooms` : '',
+        `\n${p.description}`,
+    ].filter(Boolean).join('\n');
+    alert(`${p.name}\n${'─'.repeat(40)}\n${details}`);
+}
+
+function launchPropertyAR(id) {
+    const p = allProperties.find(x => x.id === id);
+    if (!p) return;
+    sessionStorage.setItem('arProperty', JSON.stringify(p));
+    window.location.href = 'ar-property.html?id=' + id;
+}
+
+// ─── Loading / error states ───────────────────────────────────────────────────
+function showLoadingState() {
+    const grid = document.getElementById('featured-grid');
+    if (!grid) return;
+    grid.innerHTML = `
+        <div style="grid-column:1/-1;text-align:center;padding:4rem 2rem;color:#6b7280;">
+            <i class="fas fa-spinner fa-spin" style="font-size:2.5rem;margin-bottom:1rem;color:#1a2b6d;"></i>
+            <p style="font-size:1rem;">Loading properties from Firebase…</p>
+        </div>`;
+}
+
+function showErrorState() {
+    const grid = document.getElementById('featured-grid');
+    if (!grid) return;
+    grid.innerHTML = `
+        <div style="grid-column:1/-1;text-align:center;padding:4rem 2rem;color:#6b7280;">
+            <i class="fas fa-exclamation-triangle" style="font-size:2.5rem;margin-bottom:1rem;opacity:.5;"></i>
+            <h3>Unable to load properties</h3>
+            <p>Please check your internet connection and try refreshing.</p>
+        </div>`;
+}
+
+// ─── DOM ready: wires up search & mobile menu ─────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
-    console.log('🚀 Page loaded, initializing...');
-    
-    // Load properties immediately even if map isn't ready
-    setTimeout(() => {
-        if (!propertiesLoaded) {
-            console.log('⚠️ Properties not loaded yet, forcing load...');
-            loadAllProperties();
-        }
-    }, 2000);
-    
-    const searchInput = document.getElementById('main-search-input');
-    if (searchInput) {
-        searchInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                performSearch();
-            }
+    // Enter key on search
+    document.getElementById('main-search-input')
+        ?.addEventListener('keypress', e => { if (e.key === 'Enter') performSearch(); });
+
+    // Activate "All" chip by default
+    document.querySelector('.filter-chip[data-filter="all"]')?.classList.add('active');
+
+    // Mobile menu toggle
+    const toggle  = document.getElementById('mobile-menu-toggle');
+    const navMenu = document.querySelector('.nav-menu');
+    if (toggle && navMenu) {
+        toggle.addEventListener('click', () => {
+            navMenu.classList.toggle('active');
+            const icon = toggle.querySelector('i');
+            icon.className = navMenu.classList.contains('active') ? 'fas fa-times' : 'fas fa-bars';
         });
-        
-        // Add input event to show clear button
-        searchInput.addEventListener('input', (e) => {
-            const clearBtn = document.getElementById('clear-search-btn');
-            if (clearBtn) {
-                clearBtn.style.display = e.target.value ? 'block' : 'none';
-            }
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', () => {
+                navMenu.classList.remove('active');
+                const icon = toggle.querySelector('i');
+                if (icon) icon.className = 'fas fa-bars';
+            });
         });
-    }
-    
-    // Set first filter as active
-    const firstFilter = document.querySelector('.filter-chip[data-filter="all"]');
-    if (firstFilter) {
-        firstFilter.classList.add('active');
     }
 });
 
-// Page visibility handler - reload properties when returning to page
-document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && allProperties.length > 0) {
-        // Page became visible again (user returned from AR view)
-        // Reload the current filtered state
-        if (filteredProperties.length === 0) {
-            filteredProperties = [...allProperties];
-        }
-        renderFeaturedProperties(filteredProperties);
-        renderMapMarkers(filteredProperties);
-    }
-});
-
-// Mobile menu toggle
-const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
-const navMenu = document.querySelector('.nav-menu');
-
-if (mobileMenuToggle && navMenu) {
-    mobileMenuToggle.addEventListener('click', () => {
-        navMenu.classList.toggle('active');
-        const icon = mobileMenuToggle.querySelector('i');
-        if (navMenu.classList.contains('active')) {
-            icon.classList.remove('fa-bars');
-            icon.classList.add('fa-times');
-        } else {
-            icon.classList.remove('fa-times');
-            icon.classList.add('fa-bars');
-        }
-    });
-    
-    // Close menu when clicking on a link
-    document.querySelectorAll('.nav-link').forEach(link => {
-        link.addEventListener('click', () => {
-            navMenu.classList.remove('active');
-            const icon = mobileMenuToggle.querySelector('i');
-            icon.classList.remove('fa-times');
-            icon.classList.add('fa-bars');
-        });
-    });
-}
-
-// Export for global access
-window.initMap = initMap;
-window.performSearch = performSearch;
-window.clearSearch = clearSearch;
-window.filterByType = filterByType;
-window.filterMapByCity = filterMapByCity;
-window.filterMapByType = filterMapByType;
+// ─── Exports for global callbacks / inline onclick handlers ──────────────────
+window.performSearch      = performSearch;
+window.clearSearch        = clearSearch;
+window.filterByType       = filterByType;
+window.filterMapByCity    = filterMapByCity;
+window.filterMapByType    = filterMapByType;
 window.viewPropertyDetails = viewPropertyDetails;
-window.launchPropertyAR = launchPropertyAR;
+window.launchPropertyAR   = launchPropertyAR;

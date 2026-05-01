@@ -6,262 +6,504 @@
     <title>Admin Dashboard - RentAR</title>
     <link rel="stylesheet" href="css/dashboard.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* ── Page sections (SPA navigation) ─────────────── */
+        .page-section { display: none; }
+        .page-section.active { display: block; }
+
+        /* ── Loading overlay ─────────────────────────────── */
+        #auth-loading {
+            position: fixed; inset: 0;
+            background: #1a1a2e;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 9999; flex-direction: column; gap: 1rem; color: white;
+        }
+        #auth-loading i { font-size: 2.5rem; color: #667eea; animation: spin 1s linear infinite; }
+        #auth-loading p { font-size: 1rem; opacity: 0.7; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── User avatar (text initials) ─────────────────── */
+        .user-avatar-text {
+            width: 45px; height: 45px; border-radius: 12px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white; font-weight: 700; font-size: 1rem;
+            display: flex; align-items: center; justify-content: center;
+            border: 2px solid #667eea; cursor: default;
+        }
+
+        /* ── Add Property form ───────────────────────────── */
+        .form-card {
+            background: white; border-radius: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.05);
+            padding: 2rem; margin-bottom: 2rem;
+        }
+        .form-card h2 {
+            font-size: 1.5rem; color: var(--dark);
+            margin-bottom: 1.75rem; display: flex; align-items: center; gap: .75rem;
+        }
+        .form-card h2 i { color: #667eea; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+        .form-grid .full-width { grid-column: 1 / -1; }
+
+        .fg label {
+            display: block; font-size: .85rem; font-weight: 600;
+            color: var(--dark); margin-bottom: .4rem;
+        }
+        .fg label span.req { color: #ef4444; margin-left: 2px; }
+        .fg input, .fg select, .fg textarea {
+            width: 100%; padding: .8rem 1rem;
+            border: 2px solid #e5e7eb; border-radius: 10px;
+            font-size: .92rem; font-family: inherit; color: var(--dark);
+            background: #f9fafb; transition: border-color .2s, box-shadow .2s;
+            outline: none;
+        }
+        .fg input:focus, .fg select:focus, .fg textarea:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,.15);
+            background: white;
+        }
+        .fg textarea { resize: vertical; min-height: 90px; }
+
+        /* ── Location section ────────────────────────────── */
+        .location-section {
+            background: #f8faff; border: 2px solid #e0e7ff;
+            border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem;
+        }
+        .location-section h3 {
+            font-size: 1.05rem; font-weight: 700; color: var(--dark);
+            margin-bottom: 1.25rem;
+        }
+        .location-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+        @media (max-width: 640px) { .location-methods { grid-template-columns: 1fr; } }
+
+        .location-hint {
+            font-size: .82rem; color: #6b7280;
+            display: flex; align-items: center; gap: .4rem;
+            margin-bottom: 1rem;
+        }
+        .location-hint i { color: #667eea; }
+
+        #add-property-map {
+            width: 100%; height: 350px;
+            border-radius: 12px; border: 2px solid #e0e7ff;
+            margin-top: .75rem;
+        }
+
+        .location-display {
+            margin-top: .75rem; padding: .75rem 1rem;
+            background: #dcfce7; border: 1.5px solid #10b981;
+            border-radius: 10px; display: flex; align-items: center; gap: .6rem;
+            font-size: .88rem; font-weight: 600; color: #065f46;
+        }
+        .location-display i { color: #10b981; }
+        .location-display.hidden { display: none; }
+
+        /* ── Form submit button ──────────────────────────── */
+        .btn-submit-prop {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; border: none;
+            padding: 1rem 2.5rem; border-radius: 12px;
+            font-size: 1rem; font-weight: 700; cursor: pointer;
+            transition: all .3s; display: inline-flex; align-items: center; gap: .6rem;
+            font-family: inherit; box-shadow: 0 6px 18px rgba(102,126,234,.3);
+        }
+        .btn-submit-prop:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(102,126,234,.42); }
+        .btn-submit-prop:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+        /* ── Form message ────────────────────────────────── */
+        .form-msg {
+            padding: .85rem 1.1rem; border-radius: 10px;
+            display: flex; align-items: center; gap: .6rem;
+            font-size: .9rem; font-weight: 600; margin-bottom: 1rem;
+            animation: fadeIn .3s ease;
+        }
+        .form-msg--success { background: #d1fae5; color: #065f46; border: 1.5px solid #10b981; }
+        .form-msg--error   { background: #fee2e2; color: #991b1b; border: 1.5px solid #ef4444; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ── Properties table enhancements ──────────────── */
+        .properties-management { margin-bottom: 2rem; }
+        .properties-management .section-header { margin-bottom: 0; }
+
+        .prop-img-thumb {
+            width: 44px; height: 44px; border-radius: 8px;
+            object-fit: cover; flex-shrink: 0;
+        }
+        .prop-icon-placeholder {
+            width: 44px; height: 44px; border-radius: 8px;
+            background: #e0e7ff; display: flex; align-items: center;
+            justify-content: center; color: #667eea; font-size: 1.1rem; flex-shrink: 0;
+        }
+        .btn-delete {
+            background: transparent; border: none;
+            color: #f87171; cursor: pointer; padding: .5rem;
+            border-radius: 8px; transition: all .2s; font-size: 1rem;
+        }
+        .btn-delete:hover { background: #fee2e2; color: #dc2626; }
+
+        .empty-state {
+            text-align: center; padding: 4rem 2rem; color: #6b7280;
+        }
+        .empty-state i { font-size: 3rem; margin-bottom: 1rem; opacity: .4; display: block; }
+        .empty-state p { font-size: 1rem; }
+        .empty-state .btn-goto-add {
+            margin-top: 1rem; padding: .75rem 1.5rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white; border: none; border-radius: 10px;
+            font-weight: 600; cursor: pointer; font-size: .92rem; font-family: inherit;
+        }
+        .empty-state.hidden { display: none; }
+
+        /* ── Recent activities (real data) ──────────────── */
+        .activity-list { background: white; border-radius: 20px; padding: 1.5rem; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+        .no-activity { text-align: center; padding: 2rem; color: #6b7280; font-size: .92rem; }
+
+        /* ── Toast ───────────────────────────────────────── */
+        .toast {
+            position: fixed; bottom: 2rem; right: 2rem;
+            padding: 1rem 1.5rem; border-radius: 14px;
+            font-weight: 600; font-size: .92rem;
+            display: flex; align-items: center; gap: .7rem;
+            box-shadow: 0 8px 32px rgba(0,0,0,.18);
+            transform: translateY(100px); opacity: 0;
+            transition: all .3s ease; z-index: 10000;
+            max-width: 360px;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast--success { background: #d1fae5; color: #065f46; border: 2px solid #10b981; }
+        .toast--error   { background: #fee2e2; color: #991b1b; border: 2px solid #ef4444; }
+
+        /* ── Delete confirm modal ────────────────────────── */
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,.5); backdrop-filter: blur(4px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 9000; opacity: 0; pointer-events: none; transition: opacity .25s;
+        }
+        .modal-overlay.open { opacity: 1; pointer-events: all; }
+        .modal-box {
+            background: white; border-radius: 20px;
+            padding: 2rem; max-width: 400px; width: 90%;
+            text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.25);
+            transform: scale(.9); transition: transform .25s;
+        }
+        .modal-overlay.open .modal-box { transform: scale(1); }
+        .modal-box i { font-size: 3rem; color: #f87171; margin-bottom: 1rem; }
+        .modal-box h3 { font-size: 1.3rem; color: #1a1a2e; margin-bottom: .5rem; }
+        .modal-box p  { color: #6b7280; margin-bottom: 1.5rem; }
+        .modal-actions { display: flex; gap: 1rem; justify-content: center; }
+        .btn-cancel-del {
+            padding: .75rem 1.5rem; border: 2px solid #e5e7eb;
+            background: white; border-radius: 10px; font-weight: 600;
+            cursor: pointer; font-family: inherit; font-size: .92rem; transition: all .2s;
+        }
+        .btn-cancel-del:hover { border-color: #9ca3af; }
+        .btn-confirm-del {
+            padding: .75rem 1.5rem;
+            background: linear-gradient(135deg, #f87171, #ef4444);
+            color: white; border: none; border-radius: 10px;
+            font-weight: 600; cursor: pointer; font-family: inherit;
+            font-size: .92rem; transition: all .2s;
+        }
+        .btn-confirm-del:hover { box-shadow: 0 6px 18px rgba(239,68,68,.35); }
+
+        /* ── Stat real count ─────────────────────────────── */
+        #stat-total-count { font-size: 2rem; color: var(--dark); }
+    </style>
 </head>
 <body>
-    <div class="dashboard-container">
-        <!-- Sidebar -->
-        <aside class="sidebar">
-            <div class="sidebar-header">
-                <i class="fas fa-home-lg-alt"></i>
-                <span>RentAR Admin</span>
-            </div>
-            <nav class="sidebar-nav">
-                <a href="#" class="nav-item active">
-                    <i class="fas fa-th-large"></i>
-                    <span>Dashboard</span>
-                </a>
-                <a href="#" class="nav-item">
-                    <i class="fas fa-building"></i>
-                    <span>Properties</span>
-                </a>
-                <a href="#" class="nav-item">
-                    <i class="fas fa-users"></i>
-                    <span>Users</span>
-                </a>
-                <a href="#" class="nav-item">
-                    <i class="fas fa-file-contract"></i>
-                    <span>Applications</span>
-                </a>
-                <a href="#" class="nav-item">
-                    <i class="fas fa-chart-line"></i>
-                    <span>Analytics</span>
-                </a>
-                <a href="#" class="nav-item">
-                    <i class="fas fa-cog"></i>
-                    <span>Settings</span>
-                </a>
-            </nav>
-            <div class="sidebar-footer">
-                <button class="btn-logout" onclick="logout()">
-                    <i class="fas fa-sign-out-alt"></i>
-                    <span>Logout</span>
-                </button>
-            </div>
-        </aside>
 
-        <!-- Main Content -->
-        <main class="main-content">
-            <!-- Top Bar -->
-            <header class="topbar">
-                <div class="topbar-left">
-                    <h1>Admin Dashboard</h1>
-                    <p>Manage properties and users</p>
-                </div>
-                <div class="topbar-right">
-                    <button class="btn-add-property">
-                        <i class="fas fa-plus"></i>
-                        Add Property
-                    </button>
-                    <div class="notification-bell">
-                        <i class="fas fa-bell"></i>
-                        <span class="notification-badge">5</span>
-                    </div>
-                    <div class="user-avatar">
-                        <img src="https://ui-avatars.com/api/?name=Admin&background=667eea&color=fff" alt="Admin">
-                    </div>
-                </div>
-            </header>
+<!-- Auth loading overlay -->
+<div id="auth-loading">
+    <i class="fas fa-spinner"></i>
+    <p>Verifying access…</p>
+</div>
+
+<!-- Delete confirmation modal -->
+<div class="modal-overlay" id="delete-modal">
+    <div class="modal-box">
+        <i class="fas fa-trash-alt"></i>
+        <h3>Delete Property?</h3>
+        <p>This action cannot be undone. The property will be permanently removed.</p>
+        <div class="modal-actions">
+            <button class="btn-cancel-del" id="modal-cancel">Cancel</button>
+            <button class="btn-confirm-del" id="modal-confirm">Delete</button>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-container" id="dashboard-container" style="display:none;">
+
+    <!-- ── Sidebar ─────────────────────────────────────── -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <i class="fas fa-home-lg-alt"></i>
+            <span>RentAR Admin</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-item" data-section="overview">
+                <i class="fas fa-th-large"></i><span>Dashboard</span>
+            </a>
+            <a href="#" class="nav-item" data-section="add-property">
+                <i class="fas fa-plus-circle"></i><span>Add Property</span>
+            </a>
+            <a href="#" class="nav-item" data-section="manage">
+                <i class="fas fa-building"></i><span>Properties</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn-logout" id="btn-logout">
+                <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- ── Main Content ────────────────────────────────── -->
+    <main class="main-content">
+
+        <!-- Topbar -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <h1 id="page-title">Admin Dashboard</h1>
+                <p id="page-subtitle">Manage properties and users</p>
+            </div>
+            <div class="topbar-right">
+                <button class="btn-add-property" id="btn-goto-add">
+                    <i class="fas fa-plus"></i> Add Property
+                </button>
+                <div class="user-avatar-text" id="user-initials">AD</div>
+            </div>
+        </header>
+
+        <!-- ══ OVERVIEW SECTION ══════════════════════════ -->
+        <section id="section-overview" class="page-section active">
 
             <!-- Stats Cards -->
-            <section class="stats-section">
+            <div class="stats-section">
                 <div class="stat-card">
-                    <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <div class="stat-icon" style="background:linear-gradient(135deg,#667eea,#764ba2);">
                         <i class="fas fa-building"></i>
                     </div>
                     <div class="stat-info">
-                        <h3>156</h3>
+                        <h3 id="stat-total-count">—</h3>
                         <p>Total Properties</p>
-                        <span class="stat-change positive">+12% this month</span>
+                        <span class="stat-change positive" id="stat-count-label">Loading…</span>
                     </div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
-                        <i class="fas fa-users"></i>
+                    <div class="stat-icon" style="background:linear-gradient(135deg,#f093fb,#f5576c);">
+                        <i class="fas fa-map-marker-alt"></i>
                     </div>
                     <div class="stat-info">
-                        <h3>1,234</h3>
-                        <p>Active Users</p>
-                        <span class="stat-change positive">+8% this month</span>
+                        <h3 id="stat-cities">—</h3>
+                        <p>Unique Locations</p>
+                        <span class="stat-change positive">Live data</span>
                     </div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
-                        <i class="fas fa-file-contract"></i>
+                    <div class="stat-icon" style="background:linear-gradient(135deg,#4facfe,#00f2fe);">
+                        <i class="fas fa-home"></i>
                     </div>
                     <div class="stat-info">
-                        <h3>89</h3>
-                        <p>Pending Applications</p>
-                        <span class="stat-change negative">-3% this month</span>
+                        <h3 id="stat-rent-count">—</h3>
+                        <p>For Rent</p>
+                        <span class="stat-change positive">Live data</span>
                     </div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
-                        <i class="fas fa-dollar-sign"></i>
+                    <div class="stat-icon" style="background:linear-gradient(135deg,#43e97b,#38f9d7);">
+                        <i class="fas fa-key"></i>
                     </div>
                     <div class="stat-info">
-                        <h3>₹45.2L</h3>
-                        <p>Monthly Revenue</p>
-                        <span class="stat-change positive">+15% this month</span>
+                        <h3 id="stat-lease-count">—</h3>
+                        <p>For Lease</p>
+                        <span class="stat-change positive">Live data</span>
                     </div>
                 </div>
-            </section>
-
-            <!-- Charts Section -->
-            <section class="charts-section">
-                <div class="chart-card">
-                    <h3>Property Views (Last 7 Days)</h3>
-                    <div class="chart-placeholder">
-                        <i class="fas fa-chart-line"></i>
-                        <p>Chart visualization would go here</p>
-                    </div>
-                </div>
-                <div class="chart-card">
-                    <h3>User Registrations</h3>
-                    <div class="chart-placeholder">
-                        <i class="fas fa-chart-bar"></i>
-                        <p>Chart visualization would go here</p>
-                    </div>
-                </div>
-            </section>
+            </div>
 
             <!-- Recent Activities -->
             <section class="activities-section">
-                <h2>Recent Activities</h2>
-                <div class="activity-list">
-                    <div class="activity-item">
-                        <div class="activity-icon" style="background: #667eea;">
-                            <i class="fas fa-plus"></i>
-                        </div>
-                        <div class="activity-content">
-                            <h4>New Property Added</h4>
-                            <p>3BHK Apartment in Koramangala</p>
-                            <span class="activity-time">2 hours ago</span>
-                        </div>
-                    </div>
-                    <div class="activity-item">
-                        <div class="activity-icon" style="background: #4ade80;">
-                            <i class="fas fa-user-plus"></i>
-                        </div>
-                        <div class="activity-content">
-                            <h4>New User Registration</h4>
-                            <p>John Doe joined RentAR</p>
-                            <span class="activity-time">5 hours ago</span>
-                        </div>
-                    </div>
-                    <div class="activity-item">
-                        <div class="activity-icon" style="background: #f093fb;">
-                            <i class="fas fa-file-contract"></i>
-                        </div>
-                        <div class="activity-content">
-                            <h4>Application Submitted</h4>
-                            <p>For 2BHK Villa in Whitefield</p>
-                            <span class="activity-time">1 day ago</span>
-                        </div>
-                    </div>
-                    <div class="activity-item">
-                        <div class="activity-icon" style="background: #fbbf24;">
-                            <i class="fas fa-edit"></i>
-                        </div>
-                        <div class="activity-content">
-                            <h4>Property Updated</h4>
-                            <p>Price changed for 1BHK Studio</p>
-                            <span class="activity-time">2 days ago</span>
-                        </div>
-                    </div>
+                <h2>Recent Properties</h2>
+                <div class="activity-list" id="recent-activities-list">
+                    <p class="no-activity"><i class="fas fa-spinner fa-spin"></i> Loading…</p>
                 </div>
             </section>
 
-            <!-- Properties Management -->
-            <section class="properties-management">
-                <div class="section-header">
+        </section><!-- /overview -->
+
+        <!-- ══ ADD PROPERTY SECTION ══════════════════════ -->
+        <section id="section-add-property" class="page-section">
+
+            <div class="form-card">
+                <h2><i class="fas fa-plus-circle"></i> Add New Property</h2>
+
+                <form id="add-property-form" novalidate>
+
+                    <!-- Basic fields grid -->
+                    <div class="form-grid">
+                        <div class="fg">
+                            <label>Property Title <span class="req">*</span></label>
+                            <input type="text" id="prop-title" placeholder="e.g. Modern Villa in Mussoorie" required>
+                        </div>
+                        <div class="fg">
+                            <label>Price (₹/month) <span class="req">*</span></label>
+                            <input type="number" id="prop-price" placeholder="e.g. 25000" min="1" required>
+                        </div>
+                        <div class="fg full-width">
+                            <label>Description <span class="req">*</span></label>
+                            <textarea id="prop-desc" placeholder="Describe the property, amenities, surroundings…" required></textarea>
+                        </div>
+                        <div class="fg">
+                            <label>Property Type</label>
+                            <select id="prop-type">
+                                <option value="Apartment">Apartment</option>
+                                <option value="Villa">Villa</option>
+                                <option value="House">House</option>
+                                <option value="Cottage">Cottage</option>
+                                <option value="Studio">Studio</option>
+                                <option value="Penthouse">Penthouse</option>
+                                <option value="Bungalow">Bungalow</option>
+                            </select>
+                        </div>
+                        <div class="fg">
+                            <label>Listing Type</label>
+                            <select id="prop-listing-type">
+                                <option value="Rent">For Rent</option>
+                                <option value="Lease">For Lease</option>
+                            </select>
+                        </div>
+                        <div class="fg">
+                            <label>Bedrooms</label>
+                            <input type="number" id="prop-bedrooms" placeholder="e.g. 3" min="0">
+                        </div>
+                        <div class="fg">
+                            <label>Bathrooms</label>
+                            <input type="number" id="prop-bathrooms" placeholder="e.g. 2" min="0">
+                        </div>
+                        <div class="fg">
+                            <label>City</label>
+                            <input type="text" id="prop-city" placeholder="e.g. Mussoorie">
+                        </div>
+                        <div class="fg full-width">
+                            <label>Image URL <span style="font-weight:400;color:#6b7280;">(optional)</span></label>
+                            <input type="url" id="prop-image" placeholder="https://images.unsplash.com/…">
+                        </div>
+                    </div>
+
+                    <!-- Location section -->
+                    <div class="location-section">
+                        <h3><i class="fas fa-map-marker-alt" style="color:#667eea;margin-right:.4rem;"></i> Property Location <span style="color:#ef4444;font-size:.85rem;">(Required)</span></h3>
+
+                        <div class="location-methods">
+                            <div class="fg">
+                                <label><i class="fas fa-search" style="color:#667eea;margin-right:.3rem;"></i> Search Location</label>
+                                <input type="text" id="location-search-input" placeholder="Search city, area, address…">
+                            </div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+                                <div class="fg">
+                                    <label>Latitude</label>
+                                    <input type="number" id="prop-lat" step="any" placeholder="e.g. 30.3165">
+                                </div>
+                                <div class="fg">
+                                    <label>Longitude</label>
+                                    <input type="number" id="prop-lng" step="any" placeholder="e.g. 78.0322">
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="location-hint">
+                            <i class="fas fa-info-circle"></i>
+                            Search above, click anywhere on the map, or enter coordinates manually.
+                        </p>
+
+                        <div id="add-property-map"></div>
+
+                        <div id="selected-location-display" class="location-display hidden">
+                            <i class="fas fa-check-circle"></i>
+                            <span id="selected-location-text">Location selected</span>
+                        </div>
+                    </div>
+
+                    <!-- Message & Submit -->
+                    <div id="form-message"></div>
+                    <button type="submit" class="btn-submit-prop" id="btn-submit-property">
+                        <i class="fas fa-plus"></i> Add Property to Firebase
+                    </button>
+
+                </form>
+            </div>
+
+        </section><!-- /add-property -->
+
+        <!-- ══ MANAGE PROPERTIES SECTION ════════════════ -->
+        <section id="section-manage" class="page-section">
+
+            <div class="properties-management">
+                <div class="section-header" style="margin-bottom:1.5rem;">
                     <h2>Property Management</h2>
                     <div class="management-actions">
-                        <button class="btn-filter">
-                            <i class="fas fa-filter"></i> Filter
-                        </button>
-                        <button class="btn-export">
-                            <i class="fas fa-download"></i> Export
+                        <button class="btn-filter" id="btn-refresh-table" title="Refresh">
+                            <i class="fas fa-sync-alt"></i> Refresh
                         </button>
                     </div>
                 </div>
-                <div class="table-container">
+
+                <div class="table-container" style="margin-top:0;">
                     <table class="data-table">
                         <thead>
                             <tr>
                                 <th>Property</th>
                                 <th>Location</th>
                                 <th>Price</th>
-                                <th>Status</th>
-                                <th>Views</th>
+                                <th>Type</th>
+                                <th>Added</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <tr>
-                                <td>
-                                    <div class="property-cell">
-                                        <img src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=100" alt="Property">
-                                        <span>2BHK Modern Apartment</span>
-                                    </div>
-                                </td>
-                                <td>Koramangala</td>
-                                <td>₹25,000/mo</td>
-                                <td><span class="badge available">Available</span></td>
-                                <td>234</td>
-                                <td>
-                                    <button class="btn-icon" title="Edit"><i class="fas fa-edit"></i></button>
-                                    <button class="btn-icon" title="Delete"><i class="fas fa-trash"></i></button>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div class="property-cell">
-                                        <img src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=100" alt="Property">
-                                        <span>3BHK Luxury Villa</span>
-                                    </div>
-                                </td>
-                                <td>Whitefield</td>
-                                <td>₹45,000/mo</td>
-                                <td><span class="badge rented">Rented</span></td>
-                                <td>456</td>
-                                <td>
-                                    <button class="btn-icon" title="Edit"><i class="fas fa-edit"></i></button>
-                                    <button class="btn-icon" title="Delete"><i class="fas fa-trash"></i></button>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div class="property-cell">
-                                        <img src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=100" alt="Property">
-                                        <span>1BHK Cozy Studio</span>
-                                    </div>
-                                </td>
-                                <td>Indiranagar</td>
-                                <td>₹18,000/mo</td>
-                                <td><span class="badge available">Available</span></td>
-                                <td>189</td>
-                                <td>
-                                    <button class="btn-icon" title="Edit"><i class="fas fa-edit"></i></button>
-                                    <button class="btn-icon" title="Delete"><i class="fas fa-trash"></i></button>
-                                </td>
-                            </tr>
-                        </tbody>
+                        <tbody id="properties-table-body"></tbody>
                     </table>
-                </div>
-            </section>
-        </main>
-    </div>
 
-    <script src="js/admin-dashboard.js"></script>
+                    <div id="empty-state" class="empty-state hidden">
+                        <i class="fas fa-building"></i>
+                        <p>No properties yet. Add your first one!</p>
+                        <button class="btn-goto-add" id="empty-add-btn">
+                            <i class="fas fa-plus"></i> Add Property
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+        </section><!-- /manage -->
+
+    </main>
+</div><!-- /dashboard-container -->
+
+<!-- Toast container -->
+<div id="toast-el" class="toast" role="alert"></div>
+
+<!-- Google Maps bridge: must be defined BEFORE the async Maps script -->
+<script>
+    window.initAdminMap = function () {
+        window._adminMapsReady = true;
+        if (typeof window._adminMapInit === 'function') {
+            window._adminMapInit();
+        }
+    };
+</script>
+
+<!-- Google Maps JavaScript API (Places library for autocomplete) -->
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCw6LcjuyAfQY4FTTGqctcbjfdJtDZ-ydE&libraries=places&callback=initAdminMap" async defer></script>
+
+<!-- Firebase-powered admin module -->
+<script type="module" src="js/admin-dashboard.js"></script>
+
 </body>
 </html>

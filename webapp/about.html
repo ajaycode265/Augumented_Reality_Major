@@ -4,10 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>About Us - RentAR</title>
+    <link rel="stylesheet" href="css/design-system.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/about.css">
     <link rel="stylesheet" href="css/responsive.css">
     <link rel="stylesheet" href="css/mobile-fix.css">
+    <link rel="stylesheet" href="css/transitions.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -30,6 +32,12 @@
                     <i class="fas fa-user"></i> Login
                 </button>
             </div>
+            <button class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Toggle menu">
+                <i class="fas fa-bars"></i>
+            </button>
+            <button class="btn-mobile-login" onclick="window.location.href='login.html'">
+                <i class="fas fa-user"></i> Login
+            </button>
         </div>
     </nav>
 
@@ -48,7 +56,7 @@
     <section class="mission-section">
         <div class="container">
             <div class="mission-content">
-                <div class="mission-text">
+                <div class="mission-text reveal reveal-left">
                     <h2 class="section-title">Our Mission</h2>
                     <p class="mission-description">
                         At RentAR, we're transforming the way people discover and experience rental properties. By combining cutting-edge Augmented Reality technology with real-time location services, we make property hunting intuitive, immersive, and efficient.
@@ -57,7 +65,7 @@
                         Our platform empowers renters to visualize properties in their actual surroundings before visiting, saving time and making informed decisions. We believe technology should simplify life's important choices, and finding a home is one of them.
                     </p>
                 </div>
-                <div class="mission-image">
+                <div class="mission-image reveal reveal-right">
                     <div class="image-placeholder">
                         <i class="fas fa-bullseye"></i>
                     </div>
@@ -69,11 +77,11 @@
     <!-- What We Do Section -->
     <section class="what-we-do">
         <div class="container">
-            <h2 class="section-title text-center">What We Do</h2>
-            <p class="section-subtitle text-center">Innovative solutions for modern property seekers</p>
+            <h2 class="section-title text-center reveal">What We Do</h2>
+            <p class="section-subtitle text-center reveal">Innovative solutions for modern property seekers</p>
             
-            <div class="services-grid">
-                <div class="service-card">
+            <div class="services-grid reveal-stagger">
+                <div class="service-card reveal">
                     <div class="service-icon">
                         <i class="fas fa-cube"></i>
                     </div>
@@ -81,7 +89,7 @@
                     <p>Experience properties in augmented reality using your mobile device. See 3D property pins overlaid on your camera view, showing real-time distance and availability.</p>
                 </div>
                 
-                <div class="service-card">
+                <div class="service-card reveal">
                     <div class="service-icon">
                         <i class="fas fa-map-marked-alt"></i>
                     </div>
@@ -89,7 +97,7 @@
                     <p>Discover properties near you with precision GPS tracking. Our intelligent algorithm shows you the most relevant listings based on your location and preferences.</p>
                 </div>
                 
-                <div class="service-card">
+                <div class="service-card reveal">
                     <div class="service-icon">
                         <i class="fas fa-shield-check"></i>
                     </div>
@@ -97,7 +105,7 @@
                     <p>Every property listing includes a confidence score based on owner verification, recent updates, and authenticity checks, ensuring you deal with legitimate listings.</p>
                 </div>
                 
-                <div class="service-card">
+                <div class="service-card reveal">
                     <div class="service-icon">
                         <i class="fas fa-chart-line"></i>
                     </div>
@@ -105,7 +113,7 @@
                     <p>Get instant insights on property availability, pricing trends, and neighborhood statistics to make data-driven decisions.</p>
                 </div>
                 
-                <div class="service-card">
+                <div class="service-card reveal">
                     <div class="service-icon">
                         <i class="fas fa-mobile-alt"></i>
                     </div>
@@ -113,7 +121,7 @@
                     <p>Built for mobile browsers with WebAR technology. No app downloads required - access full AR features directly from your mobile browser.</p>
                 </div>
                 
-                <div class="service-card">
+                <div class="service-card reveal">
                     <div class="service-icon">
                         <i class="fas fa-bolt"></i>
                     </div>
@@ -128,12 +136,12 @@
     <section class="technology-section">
         <div class="container">
             <div class="tech-content">
-                <div class="tech-image">
+                <div class="tech-image reveal reveal-left">
                     <div class="image-placeholder">
                         <i class="fas fa-microchip"></i>
                     </div>
                 </div>
-                <div class="tech-text">
+                <div class="tech-text reveal reveal-right">
                     <h2 class="section-title">Powered by Advanced Technology</h2>
                     <div class="tech-stack">
                         <div class="tech-item">
@@ -173,11 +181,11 @@
     <!-- Team Section -->
     <section class="team-section">
         <div class="container">
-            <h2 class="section-title text-center">Our Team</h2>
-            <p class="section-subtitle text-center">Built by passionate developers and designers</p>
+            <h2 class="section-title text-center reveal">Our Team</h2>
+            <p class="section-subtitle text-center reveal">Built by passionate developers and designers</p>
             
-            <div class="team-grid">
-                <div class="team-card">
+            <div class="team-grid reveal-stagger">
+                <div class="team-card reveal">
                     <div class="team-avatar">
                         <i class="fas fa-user-graduate"></i>
                     </div>
@@ -186,7 +194,7 @@
                     <p class="team-description">Final year computer science students passionate about AR technology and real estate innovation.</p>
                 </div>
                 
-                <div class="team-card">
+                <div class="team-card reveal">
                     <div class="team-avatar">
                         <i class="fas fa-chalkboard-teacher"></i>
                     </div>
@@ -195,7 +203,7 @@
                     <p class="team-description">Experienced faculty members providing technical guidance and industry insights.</p>
                 </div>
                 
-                <div class="team-card">
+                <div class="team-card reveal">
                     <div class="team-avatar">
                         <i class="fas fa-users"></i>
                     </div>
@@ -210,7 +218,7 @@
     <!-- CTA Section -->
     <section class="cta-section">
         <div class="container">
-            <div class="cta-content">
+            <div class="cta-content reveal reveal-scale">
                 <h2>Experience the Future of Property Search</h2>
                 <p>Join thousands of users discovering properties with AR technology</p>
                 <div class="cta-buttons">
@@ -272,6 +280,39 @@
         </div>
     </footer>
 
-    <script src="js/smooth-nav.js"></script>
+    <script src="js/page-transitions.js"></script>
+
+    <!-- Mobile menu – inline, no external JS dependency -->
+    <script>
+    (function () {
+        var btn  = document.getElementById('mobile-menu-toggle');
+        var menu = document.querySelector('.nav-menu');
+        if (!btn || !menu) return;
+
+        btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var open = menu.classList.toggle('active');
+            var icon = btn.querySelector('i');
+            if (icon) icon.className = open ? 'fas fa-times' : 'fas fa-bars';
+        });
+
+        menu.querySelectorAll('a, button').forEach(function (el) {
+            el.addEventListener('click', function () {
+                menu.classList.remove('active');
+                var icon = btn.querySelector('i');
+                if (icon) icon.className = 'fas fa-bars';
+            });
+        });
+
+        document.addEventListener('click', function (e) {
+            if (menu.classList.contains('active') &&
+                !btn.contains(e.target) && !menu.contains(e.target)) {
+                menu.classList.remove('active');
+                var icon = btn.querySelector('i');
+                if (icon) icon.className = 'fas fa-bars';
+            }
+        });
+    }());
+    </script>
 </body>
 </html>

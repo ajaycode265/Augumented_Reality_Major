@@ -20,14 +20,17 @@
   "author": "B.Tech CSE Final Year Project",
   "license": "MIT",
   "dependencies": {
+    "firebase": "^12.12.1",
     "three": "^0.128.0"
   },
   "devDependencies": {
-    "http-server": "^14.1.1"
+    "http-server": "^14.1.1",
+    "node-forge": "^1.4.0",
+    "selfsigned": "^5.5.0"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/rentar.git"
+    "url": "https://github.com/ajaycode265/Augumented_Reality_Major.git"
   },
   "engines": {
     "node": ">=14.0.0"

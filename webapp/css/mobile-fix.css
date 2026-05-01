@@ -27,6 +27,11 @@
     }
 }
 
+/* Mobile-only Login button – hidden on desktop */
+.btn-mobile-login {
+    display: none;
+}
+
 /* Navbar Mobile Fixes */
 @media (max-width: 968px) {
     .navbar {
@@ -47,31 +52,61 @@
     .nav-brand i {
         font-size: 1.5rem;
     }
+
+    /* Hide hamburger, show Login button instead */
+    .mobile-menu-toggle {
+        display: none !important;
+    }
+
+    .btn-mobile-login {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: var(--gradient, linear-gradient(135deg, #1a2b6d, #667eea));
+        color: #ffffff;
+        border: none;
+        padding: 0.55rem 1.1rem;
+        border-radius: 50px;
+        font-size: 0.92rem;
+        font-weight: 700;
+        font-family: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+        box-shadow: 0 4px 14px rgba(26, 43, 109, 0.3);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-mobile-login:active {
+        transform: scale(0.96);
+        box-shadow: 0 2px 8px rgba(26, 43, 109, 0.2);
+    }
+
+    .btn-mobile-login i {
+        font-size: 0.85rem;
+    }
     
-    /* Mobile menu */
+    /* Mobile menu – display-based (most reliable on all mobile browsers) */
     .nav-menu {
+        display: none !important;
         position: fixed;
-        top: 60px;
+        top: 64px;
         left: 0;
         right: 0;
         width: 100%;
-        background: white;
+        background: #ffffff;
         flex-direction: column;
-        padding: 1rem;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-        transform: translateY(-150%);
-        opacity: 0;
-        visibility: hidden;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        z-index: 999;
-        max-height: calc(100vh - 60px);
+        align-items: stretch;
+        gap: 0;
+        padding: 0.5rem 1rem 1rem;
+        box-shadow: 0 12px 40px rgba(26, 43, 109, 0.18);
+        z-index: 1001;
+        max-height: calc(100vh - 64px);
         overflow-y: auto;
+        border-top: 2px solid rgba(99, 102, 241, 0.12);
     }
     
     .nav-menu.active {
-        transform: translateY(0);
-        opacity: 1;
-        visibility: visible;
+        display: flex !important;
     }
     
     .nav-link {
@@ -471,15 +506,22 @@
         text-align: center;
     }
     
-    /* Fix button alignment */
-    button {
+    /* Fix button alignment – scoped to prevent breaking other controls */
+    .btn-primary,
+    .btn-secondary,
+    .btn-ar,
+    .btn-login,
+    .btn-cta {
         display: flex;
         align-items: center;
         justify-content: center;
     }
     
     /* Fix icon alignment */
-    button i {
+    .btn-primary i,
+    .btn-secondary i,
+    .btn-ar i,
+    .btn-login i {
         margin-right: 0.5rem;
     }
     

@@ -38,47 +38,37 @@ function initOfficeMap() {
 // Contact form submission
 document.getElementById('contact-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    
-    const formData = {
-        name: document.getElementById('name').value,
-        email: document.getElementById('email').value,
-        phone: document.getElementById('phone').value,
-        subject: document.getElementById('subject').value,
-        message: document.getElementById('message').value
-    };
-    
-    // Show success message
-    showSuccessMessage();
-    
-    // Reset form
-    e.target.reset();
-    
-    // Log form data (in production, this would send to backend)
-    console.log('Contact form submitted:', formData);
-});
 
-// Show success message
-function showSuccessMessage() {
-    const existingMessage = document.querySelector('.success-message');
-    if (existingMessage) existingMessage.remove();
-    
-    const message = document.createElement('div');
-    message.className = 'success-message';
-    message.innerHTML = `
-        <i class="fas fa-check-circle"></i>
-        <div class="message-content">
-            <h4>Message Sent Successfully!</h4>
-            <p>We'll get back to you within 24 hours.</p>
-        </div>
-    `;
-    
-    document.body.appendChild(message);
-    
+    const btn = e.target.querySelector('.btn-submit');
+    const originalHTML = btn.innerHTML;
+
+    // Loading state
+    btn.classList.add('loading');
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending…';
+
+    const formData = {
+        name:    document.getElementById('name').value.trim(),
+        email:   document.getElementById('email').value.trim(),
+        phone:   document.getElementById('phone')?.value.trim() || '',
+        subject: document.getElementById('subject')?.value || 'General Inquiry',
+        message: document.getElementById('message').value.trim(),
+    };
+
+    // Simulate async send (replace with real API call if needed)
     setTimeout(() => {
-        message.style.animation = 'slideOutRight 0.5s ease-out';
-        setTimeout(() => message.remove(), 500);
-    }, 5000);
-}
+        btn.classList.remove('loading');
+        btn.innerHTML = originalHTML;
+        e.target.reset();
+
+        if (typeof window.showToast === 'function') {
+            window.showToast(
+                "We'll get back to you within 24 hours.",
+                'success'
+            );
+        }
+        console.log('Contact form submitted:', formData);
+    }, 900);
+});
 
 // Initialize map when page loads
 if (typeof google !== 'undefined') {
@@ -88,15 +78,3 @@ if (typeof google !== 'undefined') {
         setTimeout(initOfficeMap, 1000);
     });
 }
-
-// Add slideOutRight animation
-const style = document.createElement('style');
-style.textContent = `
-    @keyframes slideOutRight {
-        to {
-            opacity: 0;
-            transform: translateX(100px);
-        }
-    }
-`;
-document.head.appendChild(style);

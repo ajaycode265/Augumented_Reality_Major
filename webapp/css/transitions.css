@@ -1,0 +1,258 @@
+/* ═══════════════════════════════════════════════════════════════
+   RentAR — Page Transitions, Scroll Reveal & Enhanced Nav Styles
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Page enter animation ──────────────────────────────────────────
+   IMPORTANT: body must NOT use transform in animations — doing so
+   makes body the containing block for position:fixed elements
+   (CSS spec), which breaks the fixed navbar positioning.
+   Use opacity-only on body; use transform only on inner elements.
+   ──────────────────────────────────────────────────────────────── */
+@keyframes pageEnter {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes pageExit {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+}
+
+body {
+    animation: pageEnter 0.38s ease both;
+}
+
+body.page-exiting {
+    animation: pageExit 0.25s ease forwards;
+    pointer-events: none;
+}
+
+/* Slide-up effect for page hero/main content (applied by JS) */
+@keyframes heroSlideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0);    }
+}
+
+.hero-animate {
+    animation: heroSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+/* ── Scroll-reveal base ─────────────────────────────────────────── */
+.reveal {
+    opacity: 0;
+    transform: translateY(32px);
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal.reveal-left {
+    transform: translateX(-36px);
+}
+
+.reveal.reveal-right {
+    transform: translateX(36px);
+}
+
+.reveal.reveal-scale {
+    transform: scale(0.92);
+}
+
+.reveal.visible {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+}
+
+/* Stagger delays for grid children */
+.reveal-stagger > *:nth-child(1) { transition-delay: 0.05s; }
+.reveal-stagger > *:nth-child(2) { transition-delay: 0.12s; }
+.reveal-stagger > *:nth-child(3) { transition-delay: 0.19s; }
+.reveal-stagger > *:nth-child(4) { transition-delay: 0.26s; }
+.reveal-stagger > *:nth-child(5) { transition-delay: 0.33s; }
+.reveal-stagger > *:nth-child(6) { transition-delay: 0.40s; }
+
+/* ── Enhanced active nav link ───────────────────────────────────── */
+.nav-link {
+    position: relative;
+}
+
+.nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    width: 0;
+    height: 2.5px;
+    background: var(--gradient);
+    border-radius: 2px;
+    transform: translateX(-50%);
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-link:hover::after,
+.nav-link.active::after {
+    width: 70%;
+}
+
+.nav-link.active {
+    color: var(--primary) !important;
+    font-weight: 700;
+}
+
+/* ── Mobile menu slide-down ─────────────────────────────────────── */
+.nav-menu {
+    transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* ── Loading progress bar (top of page) ────────────────────────── */
+#page-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #1a2b6d, #667eea, #f97316);
+    z-index: 9999;
+    width: 0%;
+    transition: width 0.3s ease, opacity 0.3s ease;
+    border-radius: 0 2px 2px 0;
+}
+
+#page-progress.done {
+    width: 100%;
+    opacity: 0;
+}
+
+/* ── Hero badge pulse ───────────────────────────────────────────── */
+@keyframes badgePulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(249,115,22,0.4); }
+    50%       { box-shadow: 0 0 0 8px rgba(249,115,22,0);  }
+}
+
+.badge-live {
+    animation: badgePulse 2s ease infinite;
+}
+
+/* ── Section divider gradient ───────────────────────────────────── */
+.section-divider {
+    height: 4px;
+    background: linear-gradient(90deg, transparent, #667eea 30%, #f97316 70%, transparent);
+    border: none;
+    margin: 0;
+}
+
+/* ── Stats counter animation ────────────────────────────────────── */
+@keyframes countUp {
+    from { opacity: 0; transform: translateY(10px) scale(0.9); }
+    to   { opacity: 1; transform: translateY(0)    scale(1);   }
+}
+
+.stat-number {
+    animation: countUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ── Card hover lift ────────────────────────────────────────────── */
+.service-card,
+.team-card,
+.faq-item,
+.contact-info-item {
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                background 0.2s ease !important;
+}
+
+/* ── Form focus enhancement ─────────────────────────────────────── */
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    border-color: #667eea !important;
+    box-shadow: 0 0 0 4px rgba(102,126,234,0.15) !important;
+    background: #fafbff !important;
+}
+
+/* ── Toast notification ─────────────────────────────────────────── */
+.toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    padding: 1rem 1.5rem;
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 600;
+    font-size: 0.92rem;
+    z-index: 9000;
+    max-width: 380px;
+    animation: toastIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.toast.toast-success {
+    background: #d1fae5;
+    color: #065f46;
+    border-left: 4px solid #10b981;
+}
+
+.toast.toast-error {
+    background: #fee2e2;
+    color: #991b1b;
+    border-left: 4px solid #ef4444;
+}
+
+.toast i {
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+
+.toast-close {
+    margin-left: auto;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: inherit;
+    opacity: 0.6;
+    padding: 0;
+    font-size: 1rem;
+}
+
+.toast-close:hover { opacity: 1; }
+
+@keyframes toastIn {
+    from { opacity: 0; transform: translateX(60px); }
+    to   { opacity: 1; transform: translateX(0);    }
+}
+
+@keyframes toastOut {
+    from { opacity: 1; transform: translateX(0);    }
+    to   { opacity: 0; transform: translateX(60px); }
+}
+
+/* ── Submit button states ───────────────────────────────────────── */
+.btn-submit.loading {
+    opacity: 0.75;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.btn-submit.loading::after {
+    content: '';
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-left: 0.5rem;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Mobile responsive tweaks ───────────────────────────────────── */
+@media (max-width: 600px) {
+    .toast {
+        bottom: 1rem;
+        right: 1rem;
+        left: 1rem;
+        max-width: none;
+    }
+}

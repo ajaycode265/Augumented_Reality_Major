@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - RentAR</title>
+    <link rel="stylesheet" href="css/design-system.css">
     <link rel="stylesheet" href="css/auth.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -12,8 +13,12 @@
         <div class="auth-left">
             <div class="auth-overlay"></div>
             <div class="auth-content">
-                <h1>Welcome to RentAR</h1>
-                <p>Find your perfect home with the power of Augmented Reality</p>
+                <div class="auth-brand">
+                    <i class="fas fa-vr-cardboard"></i>
+                    <span>RentAR</span>
+                </div>
+                <h1>Find Your Perfect Home with AR</h1>
+                <p>Experience properties in Augmented Reality before you visit. Smart search, verified listings, and more.</p>
                 <div class="auth-features">
                     <div class="auth-feature">
                         <i class="fas fa-cube"></i>
@@ -39,23 +44,56 @@
                 </div>
                 
                 <div class="account-type-selector">
-                    <button class="account-type-btn active" data-type="user">
+                    <button class="account-type-btn active" id="tab-user" data-type="user" onclick="switchTab('user')">
                         <i class="fas fa-user"></i>
                         <span>User</span>
                     </button>
-                    <button class="account-type-btn" data-type="admin">
+                    <button class="account-type-btn" id="tab-admin" data-type="admin" onclick="switchTab('admin')">
                         <i class="fas fa-user-shield"></i>
                         <span>Admin</span>
                     </button>
                 </div>
-                
-                <form id="login-form" class="auth-form">
+
+                <!-- ── USER PANEL: Google Sign-In ─────────────────── -->
+                <div id="user-panel" class="auth-form">
+                    <div style="text-align:center;padding:1.5rem 0;">
+                        <div style="font-size:3rem;margin-bottom:0.75rem;">👤</div>
+                        <h3 style="font-size:1.1rem;font-weight:700;color:#1a2b6d;margin-bottom:0.4rem;">User Sign In</h3>
+                        <p style="font-size:0.85rem;color:#6b7280;margin-bottom:1.75rem;">Sign in with your Google account to browse properties</p>
+
+                        <button type="button" id="btn-google-user"
+                                style="display:flex;align-items:center;justify-content:center;gap:0.75rem;
+                                       width:100%;padding:0.85rem 1.25rem;border:2px solid #e5e7eb;
+                                       background:#fff;border-radius:14px;font-size:0.95rem;
+                                       font-weight:600;color:#374151;cursor:pointer;
+                                       transition:all 0.2s;box-shadow:0 2px 8px rgba(0,0,0,0.06);
+                                       font-family:inherit;">
+                            <svg width="20" height="20" viewBox="0 0 48 48">
+                                <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.5c-.5 2.9-2.2 5.4-4.7 7v5.8h7.6c4.4-4.1 7-10.1 7-16.8z"/>
+                                <path fill="#34A853" d="M24 47c6.5 0 11.9-2.1 15.8-5.8l-7.6-5.8c-2.1 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9H2.7v6C6.6 41.8 14.7 47 24 47z"/>
+                                <path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.7-2.9-.7-4.5s.2-3.1.7-4.5v-6H2.7C1 17.1 0 20.4 0 24s1 6.9 2.7 9.8l7.8-5.1z"/>
+                                <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C36 2.7 30.4.5 24 .5 14.7.5 6.6 5.7 2.7 14.2l7.8 6c1.9-5.7 7.2-10.7 13.5-10.7z"/>
+                            </svg>
+                            Continue with Google
+                        </button>
+
+                        <p style="margin-top:1.25rem;font-size:0.8rem;color:#9ca3af;">
+                            You'll be taken to the RentAR user app to complete sign in.
+                        </p>
+                    </div>
+                    <p class="auth-footer" style="margin-top:0;">
+                        Are you an admin? <a href="#" onclick="switchTab('admin');return false;">Switch to Admin Login</a>
+                    </p>
+                </div>
+
+                <!-- ── ADMIN PANEL: Email / Password ──────────────── -->
+                <form id="login-form" class="auth-form" style="display:none;">
                     <div class="form-group">
                         <label for="email">
                             <i class="fas fa-envelope"></i>
                             Email Address
                         </label>
-                        <input type="email" id="email" placeholder="Enter your email" required>
+                        <input type="email" id="email" placeholder="Enter admin email" required>
                     </div>
                     
                     <div class="form-group">
@@ -63,7 +101,12 @@
                             <i class="fas fa-lock"></i>
                             Password
                         </label>
-                        <input type="password" id="password" placeholder="Enter your password" required>
+                        <div class="input-wrapper">
+                            <input type="password" id="password" placeholder="Enter admin password" required>
+                            <button type="button" class="toggle-password" aria-label="Toggle password">
+                                <i class="fas fa-eye" id="eye-icon"></i>
+                            </button>
+                        </div>
                     </div>
                     
                     <div class="form-options">
@@ -76,34 +119,18 @@
                     
                     <button type="submit" class="btn-submit">
                         <i class="fas fa-sign-in-alt"></i>
-                        Sign In
+                        Sign In as Admin
                     </button>
-                    
-                    <div class="divider">
-                        <span>OR</span>
-                    </div>
-                    
-                    <div class="social-login">
-                        <button type="button" class="btn-social google">
-                            <i class="fab fa-google"></i>
-                            Continue with Google
-                        </button>
-                        <button type="button" class="btn-social facebook">
-                            <i class="fab fa-facebook-f"></i>
-                            Continue with Facebook
-                        </button>
-                    </div>
-                    
-                    <p class="auth-footer">
-                        Don't have an account? <a href="signup.html">Sign Up</a>
+
+                    <p class="auth-footer" style="margin-top:1rem;">
+                        Not an admin? <a href="#" onclick="switchTab('user');return false;">Sign in as User</a>
                     </p>
                 </form>
-                
-                <div class="demo-credentials">
-                    <h4><i class="fas fa-info-circle"></i> Demo Credentials</h4>
+
+                <div class="demo-credentials" id="admin-info" style="display:none;">
+                    <h4><i class="fas fa-user-shield"></i> Admin Access</h4>
                     <div class="demo-box">
-                        <p><strong>User:</strong> user@rentar.com / password123</p>
-                        <p><strong>Admin:</strong> admin@rentar.com / admin123</p>
+                        <p>Use the admin email &amp; password created in Firebase Authentication Console.</p>
                     </div>
                 </div>
             </div>
@@ -114,6 +141,19 @@
         </div>
     </div>
     
-    <script src="js/auth.js"></script>
+    <!-- Tab switching logic (plain script) -->
+    <script>
+        function switchTab(type) {
+            const isUser = type === 'user';
+            document.getElementById('tab-user').classList.toggle('active',  isUser);
+            document.getElementById('tab-admin').classList.toggle('active', !isUser);
+            document.getElementById('user-panel').style.display = isUser ? '' : 'none';
+            document.getElementById('login-form').style.display = isUser ? 'none' : '';
+            document.getElementById('admin-info').style.display = isUser ? 'none' : '';
+        }
+    </script>
+
+    <!-- Firebase auth: handles both Google sign-in (user) and email/password (admin) -->
+    <script type="module" src="js/auth.js"></script>
 </body>
 </html>

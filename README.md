@@ -1,255 +1,138 @@
-# RentAR - Web-Based AR Property Discovery Platform
+# RentAR — AR-Powered Rental Property Discovery Platform
+
+> **B.Tech CSE Final Year Major Project** — India's First AR-Powered Rental Platform  
+> Full-stack web application with WebAR, Firebase backend, React user-app, and admin dashboard.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Firebase](https://img.shields.io/badge/Backend-Firebase-orange)](https://firebase.google.com)
+[![Three.js](https://img.shields.io/badge/AR-Three.js-black)](https://threejs.org)
+[![React](https://img.shields.io/badge/User%20App-React%20+%20Vite-61DAFB)](https://react.dev)
+
+---
 
 ## 📋 Project Overview
 
-**RentAR** is a web-based augmented reality platform that enables users to discover rental and lease properties in real-time using their mobile device's camera, GPS, compass, and gyroscope sensors. This is a B.Tech CSE Final Year Major Project demonstrating the integration of WebAR technologies with geospatial computing.
+**RentAR** is a full-stack web application that lets users **discover, browse, and experience rental properties through Augmented Reality** — directly from a mobile browser, without installing any app. Built as a B.Tech CSE Final Year Major Project, it demonstrates the integration of WebAR (Three.js + GPS + Compass), Firebase (Auth + Firestore), a React PWA user portal, and a complete admin management dashboard.
 
-### Key Features
+### ✨ Key Features
 
-- 🎯 **Location-Based AR Visualization**: View nearby rental properties through your device camera
-- 📍 **GPS-Powered Discovery**: Real-time property detection based on user location
-- 🧭 **Compass-Driven Placement**: Accurate directional placement of AR pins
-- 📊 **Trust & Verification System**: Confidence scoring for property reliability
-- 🗺️ **Hybrid View Mode**: Toggle between AR view and traditional map view
-- 📱 **Mobile-First Design**: Optimized for mobile browser experience
+| Feature | Description |
+|---|---|
+| 🥽 **WebAR Property View** | Point your camera and see nearby properties as 3D AR pins |
+| 📍 **GPS-Based Discovery** | Haversine distance + compass bearing for real-time placement |
+| 🔐 **Firebase Authentication** | Google Sign-In for users, Email/Password for admins |
+| 🏠 **Property Listings** | Browse, search, and filter rental properties |
+| 📊 **Admin Dashboard** | Full CRUD management of properties via Firestore |
+| � **User Portal (React PWA)** | React + Vite + TailwindCSS user-facing app |
+| 🗺️ **Google Maps Integration** | Embedded map view with property pins |
+| 📱 **Mobile-First Responsive** | Optimized for all screen sizes including smartphones |
+| 🎨 **Modern UI/UX** | Design system with CSS variables, smooth transitions |
 
 ---
 
 ## 🏗️ System Architecture
 
-### Layered Architecture Design
-
-The system follows a clean, modular architecture with clear separation of concerns:
-
 ```
-┌─────────────────────────────────────────────────────────┐
-│                    USER INTERFACE                        │
-│              (HTML5 Canvas + Video Feed)                 │
-└─────────────────────────────────────────────────────────┘
-                            ↓
-┌─────────────────────────────────────────────────────────┐
-│                  MAIN CONTROLLER                         │
-│              (Application Orchestrator)                  │
-└─────────────────────────────────────────────────────────┘
-                            ↓
-        ┌───────────────────┴───────────────────┐
-        ↓                   ↓                   ↓
-┌──────────────┐   ┌──────────────┐   ┌──────────────┐
-│ SENSOR LAYER │   │   AR LAYER   │   │  DATA LAYER  │
-│              │   │              │   │              │
-│ • GPS        │   │ • Three.js   │   │ • API Calls  │
-│ • Compass    │   │ • Rendering  │   │ • Mock Data  │
-│ • Gyroscope  │   │ • Raycasting │   │ • Scoring    │
-│ • Smoothing  │   │ • Pins       │   │ • Caching    │
-└──────────────┘   └──────────────┘   └──────────────┘
-        ↓                   ↓                   ↓
-        └───────────────────┴───────────────────┘
-                            ↓
-                ┌──────────────────────┐
-                │  GEOSPATIAL ENGINE   │
-                │                      │
-                │ • Haversine Distance │
-                │ • Bearing Calculation│
-                │ • Coordinate Mapping │
-                └──────────────────────┘
-```
-
-### Layer Descriptions
-
-#### 1. **Sensor Layer** (`js/layers/sensor.js`)
-- **Purpose**: Manages all device sensors
-- **Components**:
-  - GPS tracking via Geolocation API
-  - Device orientation (compass heading)
-  - Gyroscope data (device tilt)
-  - Exponential smoothing for jitter reduction
-- **Output**: Real-time sensor data streams
-
-#### 2. **Geospatial Engine** (`js/layers/geospatial.js`)
-- **Purpose**: Handles all geographic calculations
-- **Components**:
-  - Haversine distance formula
-  - Bearing angle calculation
-  - AR coordinate transformation
-  - Distance-based scaling
-- **Output**: AR-ready 3D coordinates
-
-#### 3. **AR Rendering Layer** (`js/layers/ar-renderer.js`)
-- **Purpose**: Visualizes properties in 3D space
-- **Components**:
-  - Three.js scene management
-  - Camera synchronization
-  - Pin rendering and animation
-  - Raycasting for interaction
-- **Output**: Real-time AR visualization
-
-#### 4. **API/Data Layer** (`js/layers/api.js`)
-- **Purpose**: Manages property data and business logic
-- **Components**:
-  - Mock property database
-  - Confidence score calculation
-  - API abstraction layer
-  - Data formatting utilities
-- **Output**: Enriched property data
-
----
-
-## 📐 Mathematical Foundation
-
-### 1. Haversine Distance Formula
-
-The Haversine formula calculates the great-circle distance between two points on Earth's surface.
-
-**Formula:**
-```
-a = sin²(Δφ/2) + cos(φ₁) · cos(φ₂) · sin²(Δλ/2)
-c = 2 · atan2(√a, √(1−a))
-d = R · c
-```
-
-**Where:**
-- `φ₁, φ₂` = latitude of point 1 and point 2 (in radians)
-- `Δφ` = φ₂ − φ₁
-- `Δλ` = λ₂ − λ₁ (difference in longitude)
-- `R` = Earth's radius (6,371 km or 6,371,000 m)
-- `d` = distance between the two points
-
-**Implementation:**
-```javascript
-calculateDistance(lat1, lon1, lat2, lon2) {
-    const φ1 = toRadians(lat1);
-    const φ2 = toRadians(lat2);
-    const Δφ = toRadians(lat2 - lat1);
-    const Δλ = toRadians(lon2 - lon1);
-
-    const a = Math.sin(Δφ / 2) ** 2 +
-              Math.cos(φ1) * Math.cos(φ2) *
-              Math.sin(Δλ / 2) ** 2;
-    
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return EARTH_RADIUS_M * c;
-}
-```
-
-**Accuracy:**
-- Assumes Earth is a perfect sphere
-- Error: <0.5% for distances <500 km
-- Suitable for city-scale applications
-
----
-
-### 2. Bearing Calculation
-
-Bearing (azimuth) is the compass direction from point A to point B.
-
-**Formula:**
-```
-θ = atan2(sin(Δλ) · cos(φ₂), 
-          cos(φ₁) · sin(φ₂) − sin(φ₁) · cos(φ₂) · cos(Δλ))
-```
-
-**Where:**
-- `θ` = bearing in radians (convert to degrees: θ × 180/π)
-- Result range: 0° to 360°
-  - 0° = North
-  - 90° = East
-  - 180° = South
-  - 270° = West
-
-**Implementation:**
-```javascript
-calculateBearing(lat1, lon1, lat2, lon2) {
-    const φ1 = toRadians(lat1);
-    const φ2 = toRadians(lat2);
-    const Δλ = toRadians(lon2 - lon1);
-
-    const y = Math.sin(Δλ) * Math.cos(φ2);
-    const x = Math.cos(φ1) * Math.sin(φ2) −
-              Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
-    
-    let θ = Math.atan2(y, x);
-    return (toDegrees(θ) + 360) % 360;
-}
+┌──────────────────────────────────────────────────────────────────┐
+│                     CLIENT — WEBAPP (vanilla HTML/CSS/JS)         │
+│                                                                    │
+│  index.html  about.html  contact.html  login.html                 │
+│  admin-dashboard.html  ar-view.html  ar-property.html             │
+│                                                                    │
+│  CSS:  design-system ▸ style ▸ responsive ▸ mobile-fix            │
+│        transitions ▸ auth ▸ about ▸ contact                       │
+│                                                                    │
+│  JS:   firebase.js  auth.js  integrated-app.js                    │
+│        admin-dashboard.js  page-transitions.js                    │
+│        properties-data.js  contact.js                             │
+└────────────┬─────────────────────┬────────────────────────────────┘
+             │                     │
+             ▼                     ▼
+┌────────────────────┐   ┌─────────────────────────────────────────┐
+│  USER APP (React)  │   │          FIREBASE BACKEND               │
+│  user-app/src/     │   │                                         │
+│  React + Vite +    │   │  • Authentication (Google + Email/Pwd)  │
+│  TailwindCSS       │   │  • Firestore (property data)            │
+│  Built → dist/     │   │  • Storage (property images)            │
+└────────────────────┘   └─────────────────────────────────────────┘
+             │
+             ▼
+┌──────────────────────────────────────────────────────────────────┐
+│                      WebAR ENGINE                                 │
+│                                                                    │
+│  ar-location.html + js/layers/                                    │
+│  ┌────────────┐  ┌────────────┐  ┌────────────┐  ┌────────────┐  │
+│  │ sensor.js  │  │geospatial  │  │ar-renderer │  │  api.js    │  │
+│  │ GPS        │  │Haversine   │  │Three.js    │  │  Firestore │  │
+│  │ Compass    │  │Bearing     │  │WebGL       │  │  data      │  │
+│  │ Gyroscope  │  │Coord map   │  │Raycasting  │  │  cache     │  │
+│  └────────────┘  └────────────┘  └────────────┘  └────────────┘  │
+└──────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-### 3. AR Coordinate Mapping
+## 📂 Project Structure
 
-Converts geographic bearing and distance into Three.js 3D coordinates.
-
-**Coordinate System:**
 ```
-Three.js Right-Handed System:
-  Y (Up)
-  |
-  |
-  |_____ X (East)
- /
-Z (South, into screen)
+major_project_webapp/
+│
+├── webapp/                        # Main website (vanilla HTML/CSS/JS)
+│   ├── index.html                 # Home page — listings, hero, search
+│   ├── about.html                 # About page
+│   ├── contact.html               # Contact form (Firebase)
+│   ├── login.html                 # Auth — Google (user) / Email (admin)
+│   ├── admin-dashboard.html       # Admin — CRUD properties, Firestore
+│   ├── ar-view.html               # AR launcher page
+│   ├── ar-property.html           # AR property detail view
+│   ├── user-dashboard.html        # User profile/dashboard
+│   │
+│   ├── css/
+│   │   ├── design-system.css      # CSS variables, tokens, base
+│   │   ├── style.css              # Main layout & components
+│   │   ├── responsive.css         # Tablet / desktop breakpoints
+│   │   ├── mobile-fix.css         # Mobile-first critical overrides
+│   │   ├── transitions.css        # Page transitions & scroll reveal
+│   │   ├── auth.css               # Login page styles
+│   │   ├── about.css              # About page styles
+│   │   └── contact.css            # Contact page styles
+│   │
+│   └── js/
+│       ├── firebase.js            # Firebase app initialisation
+│       ├── auth.js                # Auth — Google sign-in + admin email/pwd
+│       ├── integrated-app.js      # Property listing, search, filter
+│       ├── admin-dashboard.js     # Admin CRUD (Firestore)
+│       ├── page-transitions.js    # Scroll reveal, navbar, transitions
+│       ├── properties-data.js     # Static seed data for properties
+│       ├── contact.js             # Contact form submission
+│       └── dashboard.js           # User dashboard logic
+│
+├── user-app/                      # React PWA (Vite + TailwindCSS)
+│   ├── src/
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   ├── firebase.js
+│   │   ├── components/            # Reusable React components
+│   │   ├── pages/                 # Route pages
+│   │   ├── contexts/              # React context (auth, etc.)
+│   │   └── hooks/                 # Custom hooks
+│   ├── vite.config.js
+│   ├── tailwind.config.js
+│   └── dist/                      # Built output (served by HTTPS server)
+│
+├── ar-location.html               # WebAR viewer (Three.js + GPS)
+├── js/layers/                     # AR engine layers
+│   ├── sensor.js                  # GPS, compass, gyroscope
+│   ├── geospatial.js              # Haversine, bearing, AR coords
+│   ├── ar-renderer.js             # Three.js scene, pins, raycasting
+│   └── api.js                     # Property data + confidence scoring
+│
+├── package.json                   # Node scripts (HTTPS server)
+├── generate-cert.js               # Self-signed TLS cert generator
+├── cert.pem / key.pem             # TLS certificate (git-ignored)
+├── ARCHITECTURE.md                # Full architecture documentation
+└── README.md                      # This file
 ```
-
-**Transformation:**
-```javascript
-bearingDistanceToARCoordinates(bearing, distance) {
-    const bearingRad = toRadians(bearing);
-    const scale = distance / 100; // Scale factor
-    
-    return {
-        x: Math.sin(bearingRad) * scale,  // East-West
-        y: 0,                              // Fixed height
-        z: -Math.cos(bearingRad) * scale  // North-South (inverted)
-    };
-}
-```
-
-**Scaling Strategy:**
-- Divide distance by 100 to fit in AR scene
-- Closer objects: larger scale (1.5x)
-- Distant objects: smaller scale (0.3x)
-- Prevents AR pins from being too far/close
-
----
-
-## 🔐 Trust & Verification System
-
-### Confidence Score Algorithm
-
-Properties are scored 0-100 based on reliability factors:
-
-| Factor | Points | Condition |
-|--------|--------|-----------|
-| Base Score | 50 | Always applied |
-| Owner Verified | +30 | Identity confirmed |
-| Recent Update (<7 days) | +20 | Data freshness |
-| Recent Update (<30 days) | +10 | Moderate freshness |
-| Has Photos | +10 | Visual evidence |
-| Complete Information | +10 | All fields filled |
-| Negative Reviews | -20 | User complaints |
-
-**Implementation:**
-```javascript
-calculateConfidenceScore(property) {
-    let score = 50;
-    
-    if (property.ownerVerified) score += 30;
-    
-    const daysSinceUpdate = getDaysSinceUpdate(property.lastUpdated);
-    if (daysSinceUpdate < 7) score += 20;
-    else if (daysSinceUpdate < 30) score += 10;
-    
-    if (property.hasPhotos) score += 10;
-    if (property.hasCompleteInfo) score += 10;
-    if (property.negativeReviews) score -= 20;
-    
-    return Math.max(0, Math.min(100, score));
-}
-```
-
-**Visual Representation:**
-- 80-100: Green (Highly Reliable)
-- 60-79: Yellow (Moderately Reliable)
-- 0-59: Red (Low Reliability)
 
 ---
 
@@ -257,281 +140,188 @@ calculateConfidenceScore(property) {
 
 ### Prerequisites
 
-- Modern mobile browser (Chrome, Safari, Firefox)
-- HTTPS connection (required for camera/GPS access)
-- Location services enabled
-- Camera permissions granted
+- **Node.js** ≥ 14
+- **Firebase project** with Authentication + Firestore enabled
+- Mobile device and PC on the **same Wi-Fi network**
 
-### Installation
+### 1. Clone & Install
 
-1. **Clone the repository:**
 ```bash
-git clone https://github.com/yourusername/rentar.git
-cd rentar
+git clone https://github.com/ajaycode265/Augumented_Reality_Major.git
+cd Augumented_Reality_Major
+npm install
 ```
 
-2. **Serve over HTTPS:**
+### 2. Generate TLS Certificate (required for camera + GPS)
+
 ```bash
-# Using Python
-python -m http.server 8000
+node generate-cert.js
+```
+This creates `cert.pem` and `key.pem` in the root directory.
 
-# Using Node.js (http-server)
-npx http-server -p 8000 -S -C cert.pem -K key.pem
+### 3. Configure Firebase
+
+Edit `webapp/js/firebase.js` and replace the config object with your Firebase project credentials:
+
+```js
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
 ```
 
-3. **Access on mobile device:**
+### 4. Start HTTPS Server
+
+```bash
+npm run start-https
 ```
-https://your-ip-address:8000
-```
 
-### Configuration
-
-**Google Maps API (Optional):**
-- Replace `YOUR_API_KEY` in `index.html` with your Google Maps API key
-- Or use the fallback map view
-
-**API Endpoint (Production):**
-- Update `apiBaseUrl` in `js/layers/api.js`
-- Set `useMockData = false` to use real API
-
----
-
-## 📱 Usage Guide
-
-### Step 1: Grant Permissions
-- Allow camera access
-- Allow location access
-- Allow device orientation (iOS 13+)
-
-### Step 2: Wait for GPS Lock
-- App will display "Acquiring GPS..."
-- Accuracy improves over 10-30 seconds
-- Best used outdoors with clear sky view
-
-### Step 3: Explore Properties
-- Point camera in any direction
-- AR pins appear for nearby properties
-- Pins show:
-  - Property name
-  - Monthly rent
-  - Distance from you
-
-### Step 4: View Details
-- Tap any AR pin
-- Info card slides up with:
-  - Full property details
-  - Confidence score
-  - Amenities list
-  - Owner verification status
-
-### Step 5: Take Action
-- **Navigate**: Opens Google Maps directions
-- **Contact Owner**: Shows contact information
-- **Toggle View**: Switch to map view
-
----
-
-## ⚠️ Limitations of WebAR
-
-### Current Limitations
-
-1. **GPS Accuracy: 5-50 meters**
-   - Native AR: <1 meter (ARCore Geospatial API)
-   - Affected by: Buildings, weather, satellite visibility
-
-2. **Compass Drift: ±5-15 degrees**
-   - Native AR: ±1 degree (sensor fusion)
-   - Requires: Magnetometer calibration
-
-3. **No SLAM (Simultaneous Localization and Mapping)**
-   - Cannot track environment features
-   - No persistent anchors
-   - No surface detection
-
-4. **No Occlusion**
-   - AR pins always visible
-   - Cannot hide behind buildings
-   - No depth sensing
-
-5. **No Lighting Estimation**
-   - AR objects don't match real-world lighting
-   - No shadows or reflections
-
-### Why These Limitations Exist
-
-| Feature | WebAR | Native AR (ARCore/ARKit) |
-|---------|-------|--------------------------|
-| Camera Access | Basic video feed | Full camera API + depth |
-| Sensor Fusion | Browser APIs only | OS-level sensor fusion |
-| Environment Understanding | None | SLAM, plane detection |
-| Positioning | GPS only | GPS + VPS + Visual SLAM |
-| Performance | JavaScript | Native code (C++/Swift) |
-
----
-
-## 🔮 Future Scope - Native AR Conversion
-
-### Android (ARCore) Migration
-
-**Replace WebAR components with:**
-
-1. **Geospatial API**
-   ```kotlin
-   val earth = session.earth
-   if (earth?.trackingState == TrackingState.TRACKING) {
-       val cameraGeospatialPose = earth.cameraGeospatialPose
-       // Accuracy: <1 meter
-   }
-   ```
-
-2. **Sceneform for 3D Rendering**
-   ```kotlin
-   val anchorNode = AnchorNode(anchor)
-   anchorNode.setParent(arFragment.arSceneView.scene)
-   ```
-
-3. **VPS (Visual Positioning System)**
-   - Centimeter-level accuracy in supported cities
-   - Uses Google Street View data
-
-### iOS (ARKit) Migration
-
-**Replace WebAR components with:**
-
-1. **Location Anchors**
-   ```swift
-   let anchor = ARGeoAnchor(
-       coordinate: CLLocationCoordinate2D(
-           latitude: 12.9352,
-           longitude: 77.6245
-       )
-   )
-   session.add(anchor: anchor)
-   ```
-
-2. **RealityKit for Rendering**
-   ```swift
-   let entity = ModelEntity(mesh: .generateBox(size: 0.1))
-   arView.scene.addAnchor(anchor)
-   ```
-
-### Enhanced Features (Native AR)
-
-- **Occlusion**: Hide AR objects behind real-world surfaces
-- **Plane Detection**: Place properties on ground level
-- **Light Estimation**: Match AR lighting to environment
-- **Persistent Anchors**: Save AR placements across sessions
-- **Collaborative AR**: Multiple users see same AR objects
-
----
-
-## 📂 Project Structure
+The server starts on port **8443**. Output will list all available IPs:
 
 ```
-AR_project/
-├── index.html                 # Main HTML file
-├── styles/
-│   └── main.css              # Styling and UI
-├── js/
-│   ├── main.js               # Application controller
-│   └── layers/
-│       ├── sensor.js         # Sensor management
-│       ├── geospatial.js     # Geographic calculations
-│       ├── ar-renderer.js    # Three.js AR rendering
-│       └── api.js            # Data and API layer
-├── README.md                 # This file
-└── ARCHITECTURE.md           # Detailed architecture docs
+Available on:
+  https://127.0.0.1:8443         ← localhost only
+  https://192.168.1.x:8443       ← use THIS on your phone (same Wi-Fi)
+```
+
+### 5. Open on Mobile
+
+1. Connect phone to **the same Wi-Fi** as your PC
+2. Open Chrome on Android: `https://192.168.1.x:8443/webapp/index.html`
+3. Tap **Advanced → Proceed** to accept the self-signed certificate
+4. Allow camera + location permissions when prompted
+
+### 6. Build React User App (optional)
+
+```bash
+cd user-app
+npm install
+npm run build        # outputs to user-app/dist/
 ```
 
 ---
 
-## 🧪 Testing Recommendations
+## 🔐 Authentication
 
-### Unit Testing
-```javascript
-// Test Haversine distance
-const distance = geospatial.calculateDistance(
-    12.9352, 77.6245,  // Koramangala
-    12.9716, 77.6412   // Indiranagar
-);
-assert(distance > 4000 && distance < 5000); // ~4.5 km
-```
+| Role | Method | Redirects to |
+|---|---|---|
+| **User** | Google Sign-In (OAuth) | `user-app/dist/` (React PWA) |
+| **Admin** | Email + Password (Firebase) | `admin-dashboard.html` |
 
-### Integration Testing
-- Test sensor initialization flow
-- Verify AR pin placement accuracy
-- Test confidence score calculation
-
-### User Acceptance Testing
-- Test on multiple devices (iOS, Android)
-- Verify GPS accuracy in different locations
-- Test camera permissions flow
+> The login page **always signs out any existing session** on load, ensuring credentials are always required.
 
 ---
 
-## 🎓 Academic Significance
+## 📐 Mathematical Foundation (WebAR)
 
-### Learning Outcomes
+### Haversine Distance Formula
 
-1. **Computer Vision**: Understanding camera-based AR
-2. **Geospatial Computing**: GPS, bearing, distance calculations
-3. **Sensor Fusion**: Combining multiple sensor inputs
-4. **3D Graphics**: Three.js rendering pipeline
-5. **System Design**: Modular architecture patterns
-6. **Web Technologies**: Modern browser APIs
+Calculates great-circle distance between two GPS coordinates:
 
-### Report Sections
+```
+a = sin²(Δφ/2) + cos(φ₁)·cos(φ₂)·sin²(Δλ/2)
+d = 2R · atan2(√a, √(1−a))
+```
+Error: < 0.5% for distances < 500 km. Suitable for city-scale AR.
 
-**Recommended chapters for project report:**
+### Bearing (Compass Direction)
+
+```
+θ = atan2(sin(Δλ)·cos(φ₂),  cos(φ₁)·sin(φ₂) − sin(φ₁)·cos(φ₂)·cos(Δλ))
+```
+Output: 0° (North) → 90° (East) → 180° (South) → 270° (West)
+
+### AR Coordinate Mapping (bearing → Three.js)
+
+```js
+x = sin(bearing_rad) * (distance / 100)   // East-West
+z = -cos(bearing_rad) * (distance / 100)  // North-South
+y = 0                                      // fixed height
+```
+
+### Confidence Score Algorithm
+
+| Factor | Weight |
+|---|---|
+| Base | +50 |
+| Owner Verified | +30 |
+| Updated < 7 days | +20 |
+| Updated < 30 days | +10 |
+| Has Photos | +10 |
+| Complete Info | +10 |
+| Negative Reviews | −20 |
+
+---
+
+## ⚠️ WebAR Limitations
+
+| Aspect | WebAR (This Project) | Native ARCore/ARKit |
+|---|---|---|
+| GPS Accuracy | 5–50 m | < 1 m (Geospatial API) |
+| Compass Drift | ±5–15° | ±1° (sensor fusion) |
+| Surface Detection | ❌ No SLAM | ✅ Plane detection |
+| Occlusion | ❌ None | ✅ Full depth |
+| Performance | JavaScript | Native C++/Swift |
+
+---
+
+## 🧪 Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | HTML5, CSS3, Vanilla JS |
+| AR Engine | Three.js, WebGL, Device Orientation API |
+| User App | React 18, Vite, TailwindCSS |
+| Backend | Firebase (Auth + Firestore + Storage) |
+| Maps | Google Maps JavaScript API |
+| Server | Node.js `http-server` (HTTPS, self-signed TLS) |
+| Icons | Font Awesome 6 |
+
+---
+
+## 🎓 Academic Details
+
+**Degree**: B.Tech Computer Science & Engineering  
+**Project Type**: Final Year Major Project  
+**Topic**: Web-Based Augmented Reality for Real-Time Rental Property Discovery
+
+**Recommended Report Chapters:**
 1. Introduction & Problem Statement
-2. Literature Review (ARCore, ARKit, WebXR)
+2. Literature Review (ARCore, ARKit, WebXR, Firebase)
 3. System Architecture & Design
-4. Mathematical Formulations (Haversine, Bearing)
-5. Implementation Details
+4. Mathematical Formulations (Haversine, Bearing, AR Coordinates)
+5. Implementation — WebAR + Firebase + React
 6. Testing & Results
-7. Limitations & Future Scope
+7. Limitations & Future Scope (Native AR migration)
 8. Conclusion
-
----
-
-## 🤝 Contributing
-
-This is an academic project. For improvements:
-1. Fork the repository
-2. Create feature branch
-3. Commit changes
-4. Submit pull request
-
----
-
-## 📄 License
-
-MIT License - Free for academic and commercial use
 
 ---
 
 ## 👨‍💻 Author
 
-**B.Tech CSE Final Year Project**  
-Developed as a major project demonstrating WebAR and geospatial technologies
+**Ajay Kumar**  
+B.Tech CSE Final Year | GitHub: [@ajaycode265](https://github.com/ajaycode265)
 
 ---
 
-## 📞 Support
+## 📄 License
 
-For questions or issues:
-- Open a GitHub issue
-- Email: your.email@example.com
+MIT License — free for academic and personal use.
 
 ---
 
 ## 🙏 Acknowledgments
 
-- **Three.js**: 3D rendering library
-- **MDN Web Docs**: Browser API documentation
-- **Movable Type Scripts**: Geodesy formulas reference
-- **ARCore/ARKit Documentation**: Native AR insights
+- [Three.js](https://threejs.org) — 3D/WebGL rendering
+- [Firebase](https://firebase.google.com) — Backend-as-a-Service
+- [Google Maps API](https://developers.google.com/maps) — Map integration
+- [Font Awesome](https://fontawesome.com) — Icons
+- [Vite](https://vitejs.dev) + [TailwindCSS](https://tailwindcss.com) — React user app tooling
 
 ---
 
-**Note**: This is a proof-of-concept WebAR application designed for academic purposes. For production deployment, consider migrating to native AR frameworks (ARCore/ARKit) for improved accuracy and features.
+*See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed layer-by-layer analysis and data-flow diagrams.*
